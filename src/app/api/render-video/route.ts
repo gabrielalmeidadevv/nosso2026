@@ -48,6 +48,8 @@ export async function POST(req: NextRequest) {
             ? body.override.photos
             : [
                 "/demo-couple.jpg",
+                "/demo-sunset.jpg",
+                "/demo-dinner.jpg",
                 "/demo-cafe.jpg",
                 "/demo-friends.jpg",
                 "/demo-fireworks.jpg",
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest) {
       startDate: page.startDate || "",
       musicFilename: track.filename,
       musicLabel: track.label,
-      photos: page.photos.slice(0, 6),
+      photos: page.photos.slice(0, 8),
     };
 
     const mp4Buffer = await enqueueRender(async () => {

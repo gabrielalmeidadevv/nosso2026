@@ -7,7 +7,7 @@ export const RemotionRoot: React.FC = () => {
     <Composition
       id="CustomerMotionReel"
       component={CustomerMotionReel}
-      durationInFrames={390}
+      durationInFrames={540}
       fps={30}
       width={720}
       height={1280}
@@ -20,7 +20,14 @@ export const RemotionRoot: React.FC = () => {
         startDate: "2024-08-12",
         musicFilename: "romance-piano.mp3",
         musicLabel: "Piano Romântico",
-        photos: ["/demo-couple.jpg", "/demo-cafe.jpg", "/demo-friends.jpg", "/demo-fireworks.jpg"],
+        photos: [
+          "/demo-couple.jpg",
+          "/demo-sunset.jpg",
+          "/demo-dinner.jpg",
+          "/demo-cafe.jpg",
+          "/demo-friends.jpg",
+          "/demo-fireworks.jpg",
+        ],
       } satisfies CustomerMotionProps}
     />
   );

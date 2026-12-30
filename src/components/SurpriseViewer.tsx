@@ -128,7 +128,10 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   const activeTrack = getMusicTrack(page.musicId);
   const isExemplo = page.id === "exemplo";
   const priceLabel = formatPriceBRL(PRODUCT_PRICE_CENTS);
-  const elapsed = useMemo(() => computeElapsed(page.startDate, now), [page.startDate, now]);
+  const elapsed = useMemo(
+    () => (mounted ? computeElapsed(page.startDate, now) : null),
+    [mounted, page.startDate, now]
+  );
 
   const applyDemoPreset = (preset: "casal" | "amigos" | "familia" | "virada") => {
     const configs = {
@@ -139,7 +142,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         title: "Gabriel & Carol",
         subtitle: "História de Amor",
         message: "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
-        photos: ["/demo-couple.jpg", "/demo-cafe.jpg", "/demo-friends.jpg", "/demo-fireworks.jpg"],
+        photos: [
+          "/demo-couple.jpg",
+          "/demo-sunset.jpg",
+          "/demo-dinner.jpg",
+          "/demo-cafe.jpg",
+          "/demo-friends.jpg",
+          "/demo-fireworks.jpg",
+        ],
       },
       amigos: {
         mode: "amigos" as const,
@@ -148,7 +158,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         title: "Turma de Milhões",
         subtitle: "Amizade Verdadeira",
         message: "Que 2027 traga ainda mais risadas e histórias juntos.",
-        photos: ["/demo-friends.jpg", "/demo-fireworks.jpg", "/demo-cafe.jpg", "/demo-couple.jpg"],
+        photos: [
+          "/demo-friends.jpg",
+          "/demo-fireworks.jpg",
+          "/demo-sunset.jpg",
+          "/demo-dinner.jpg",
+          "/demo-cafe.jpg",
+          "/demo-couple.jpg",
+        ],
       },
       familia: {
         mode: "familia" as const,
@@ -157,7 +174,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         title: "Nossa Família",
         subtitle: "Gratidão 2026",
         message: "O melhor lugar do mundo sempre vai ser ao lado de vocês.",
-        photos: ["/demo-friends.jpg", "/demo-couple.jpg", "/demo-cafe.jpg", "/demo-fireworks.jpg"],
+        photos: [
+          "/demo-friends.jpg",
+          "/demo-dinner.jpg",
+          "/demo-couple.jpg",
+          "/demo-sunset.jpg",
+          "/demo-cafe.jpg",
+          "/demo-fireworks.jpg",
+        ],
       },
       virada: {
         mode: "familia" as const,
@@ -166,7 +190,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         title: "Feliz 2027!",
         subtitle: "Virada Inesquecível",
         message: "Brindando tudo o que vivemos juntos neste ano incrível.",
-        photos: ["/demo-fireworks.jpg", "/demo-couple.jpg", "/demo-friends.jpg", "/demo-cafe.jpg"],
+        photos: [
+          "/demo-fireworks.jpg",
+          "/demo-sunset.jpg",
+          "/demo-dinner.jpg",
+          "/demo-couple.jpg",
+          "/demo-friends.jpg",
+          "/demo-cafe.jpg",
+        ],
       },
     };
     const next = configs[preset];
@@ -548,7 +579,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
                 photos: page.photos,
                 disableInternalAudio: true,
               }}
-              durationInFrames={390}
+              durationInFrames={540}
               compositionWidth={720}
               compositionHeight={1280}
               fps={30}

@@ -43,7 +43,7 @@ export async function createSurprisePage(
     subtitle: (input.subtitle || "2026").slice(0, 60),
     startDate: (input.startDate || "").slice(0, 10),
     message: (input.message || "").slice(0, 500),
-    photos: Array.isArray(input.photos) ? input.photos.slice(0, 6) : [],
+    photos: Array.isArray(input.photos) ? input.photos.slice(0, 8) : [],
     musicId: input.musicId || "tropical",
     paid: false,
     createdAt: new Date().toISOString(),

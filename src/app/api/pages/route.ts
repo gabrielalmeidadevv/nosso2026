@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
     const validPhotos = body.photos
       .filter((p) => typeof p === "string" && p.startsWith("data:image/"))
-      .slice(0, 6);
+      .slice(0, 8);
 
     if (validPhotos.length === 0) {
       return NextResponse.json(
