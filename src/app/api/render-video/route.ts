@@ -65,12 +65,10 @@ export async function POST(req: NextRequest) {
 
     const outputPath = path.join(workDir, "retrozap-2026-story.mp4");
 
-    // Build FFmpeg args: each slide is looped for SLIDE_DUR (plus FADE_DUR overlap), scaled to crisp 720x1280 30fps
+    // Build FFmpeg args: pass each still image ONCE (no -loop 1 before zoompan so zoom never resets/flickers!)
     const args: string[] = ["-y"];
     for (let i = 0; i < slidePaths.length; i++) {
-      const isLast = i === slidePaths.length - 1;
-      const dur = isLast ? SLIDE_DUR + 0.4 : SLIDE_DUR + FADE_DUR;
-      args.push("-loop", "1", "-t", dur.toFixed(2), "-i", slidePaths[i]);
+      args.push("-i", slidePaths[i]);
     }
 
     const audioInputIdx = slidePaths.length;
@@ -102,8 +100,10 @@ export async function POST(req: NextRequest) {
           barFilters.push(`drawbox=x=${bx}:y=${barY}:w=${barW}:h=${barH}:color=white@0.28:t=fill`);
         }
       }
+      const isLast = i === totalSlides - 1;
+      const frames = Math.round((isLast ? SLIDE_DUR + 0.4 : SLIDE_DUR + FADE_DUR) * 30);
       filterParts.push(
-        `[${i}:v]scale=840:1493:force_original_aspect_ratio=increase,crop=840:1493,zoompan=z='min(zoom+0.0012,1.08)':d=85:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=720x1280:fps=30,format=yuv420p,setsar=1,${barFilters.join(",")}[v${i}]`
+        `[${i}:v]scale=840:1493:force_original_aspect_ratio=increase,crop=840:1493,zoompan=z='min(zoom+0.0012,1.08)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=720x1280:fps=30,format=yuv420p,setsar=1,${barFilters.join(",")}[v${i}]`
       );
     }
 
