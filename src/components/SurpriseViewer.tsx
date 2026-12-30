@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { toJpeg } from "html-to-image";
 import QRCode from "qrcode";
 import confetti from "canvas-confetti";
@@ -473,14 +474,24 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           ref={storyCardRef}
           className="relative aspect-[9/16] w-full overflow-hidden rounded-[28px] bg-slate-950 shadow-2xl ring-1 ring-white/15"
         >
-          {/* Active Photo */}
-          {page.photos[photoIndex] && (
-            <img
-              src={page.photos[photoIndex]}
-              alt={page.title}
-              className="absolute inset-0 h-full w-full object-cover transition-all duration-700"
-            />
-          )}
+          {/* Active Photo with Smooth Cinema Ken Burns Motion & Crossfade (zero Story bars!) */}
+          <AnimatePresence mode="sync">
+            {page.photos[photoIndex] && (
+              <motion.img
+                key={`${photoIndex}-${page.photos[photoIndex].slice(-16)}`}
+                src={page.photos[photoIndex]}
+                alt={page.title}
+                initial={renderingVideo ? false : { opacity: 0, scale: 1.0 }}
+                animate={{ opacity: 1, scale: renderingVideo ? 1.0 : 1.09 }}
+                exit={{ opacity: 0 }}
+                transition={{
+                  opacity: { duration: 0.9, ease: "easeInOut" },
+                  scale: { duration: 4.5, ease: "linear" },
+                }}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            )}
+          </AnimatePresence>
 
           {/* Editorial Gradient Overlay for sharp legibility */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/85" />
@@ -488,27 +499,8 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           {/* Smooth Floating Rose/Red Hearts (or Golden/Emerald Sparkles for Family/Friends) */}
           {!renderingVideo && <AmbientHearts mode={page.mode} theme={page.theme} />}
 
-          {/* Story Progress Dots */}
-          <div className="relative z-10 flex gap-1 px-5 pt-4">
-            {page.photos.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                aria-label={`Foto ${idx + 1}`}
-                onClick={() => setPhotoIndex(idx)}
-                className="h-1 flex-1 overflow-hidden rounded-full bg-white/30"
-              >
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    idx <= photoIndex ? "bg-white" : "bg-transparent"
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-
           {/* Top Title */}
-          <div className="relative z-10 px-5 pt-4">
+          <div className="relative z-10 px-6 pt-6">
             <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold ${theme.pill}`}>
               <Heart className="h-3 w-3 fill-current" />
               {page.subtitle || "Nosso 2026"}
