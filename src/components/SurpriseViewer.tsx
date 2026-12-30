@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { toJpeg } from "html-to-image";
 import QRCode from "qrcode";
 import confetti from "canvas-confetti";
 import {
@@ -307,60 +306,44 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   };
 
   const handleDownloadVideo = async () => {
-    if (!page.paid || renderingVideo || !storyCardRef.current) return;
-    const originalIndex = photoIndex;
-    const totalSlides = Math.max(page.photos.length, 1);
+    if (!page.paid || renderingVideo) return;
+    let progressTimer: ReturnType<typeof setInterval> | null = null;
     try {
       setRenderingVideo(true);
       setVideoError(null);
-      setVideoProgress(5);
+      setVideoProgress(12);
+      setVideoStageLabel("Renderizando Motion Design 2D personalizado...");
 
-      const formData = new FormData();
-      formData.append("musicId", page.musicId || "romance");
-      const frameCount = Math.min(Math.max(totalSlides, 3), 6);
-      for (let i = 0; i < frameCount; i++) {
-        const targetIdx = i % totalSlides;
-        setVideoStageLabel(`Capturando cena ${i + 1}/${frameCount}...`);
-        setVideoProgress(Math.round(((i + 1) / frameCount) * 55));
-        setPhotoIndex(targetIdx);
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        await new Promise((r) => setTimeout(r, 200));
-        if (storyCardRef.current) {
-          const dataUrl = await toJpeg(storyCardRef.current, {
-            quality: 0.92,
-            pixelRatio: 1.8,
-            cacheBust: true,
-            style: { borderRadius: "0px" },
-          });
-          const blob = await (await fetch(dataUrl)).blob();
-          formData.append(`slide_${i}`, blob, `slide_${i}.jpg`);
-        }
-      }
-
-      setPhotoIndex(originalIndex);
-      setVideoStageLabel("Finalizando vídeo HD com música...");
-      setVideoProgress(80);
+      // Smooth visual progress while server renders personalized Remotion MP4 (~15-30s)
+      progressTimer = setInterval(() => {
+        setVideoProgress((p) => (p < 92 ? p + 4 : p));
+      }, 1100);
 
       const res = await fetch("/api/render-video", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pageId: page.id,
+          override: isExemplo ? page : undefined,
+        }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Não foi possível gerar o vídeo agora.");
       }
 
+      setVideoProgress(98);
       const mp4Blob = await res.blob();
       const url = URL.createObjectURL(mp4Blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "nosso-2026-video.mp4";
+      a.download = "nosso-2026-motion.mp4";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (err) {
-      setPhotoIndex(originalIndex);
       setVideoError(err instanceof Error ? err.message : "Erro ao gerar vídeo.");
     } finally {
+      if (progressTimer) clearInterval(progressTimer);
       setRenderingVideo(false);
       setVideoStageLabel("");
       setVideoProgress(0);

@@ -1,168 +1,155 @@
 import { NextRequest, NextResponse } from "next/server";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
+import { renderMedia, selectComposition } from "@remotion/renderer";
+import { getSurprisePage, SurprisePageData } from "@/lib/surprise-store";
 import { getMusicTrack } from "@/lib/music-tracks";
 
-const execFileAsync = promisify(execFile);
-
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
-const SLIDE_DUR = 3.6; // relaxed cinematic pacing per photo/card
-const FADE_DUR = 0.45; // smooth transition duration
-const TRANSITIONS = [
-  "slideleft",
-  "slideup",
-  "fadewhite",
-  "smoothleft",
-  "smoothup",
-  "fade",
-];
+// Serialize renders so Chromium memory never spikes on VPS
+let renderQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueRender<T>(fn: () => Promise<T>): Promise<T> {
+  const next = renderQueue.then(fn, fn);
+  renderQueue = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
 
 export async function POST(req: NextRequest) {
-  const jobId = crypto.randomUUID();
-  const workDir = path.join(os.tmpdir(), `retrozap-${jobId}`);
-
   try {
-    const formData = await req.formData();
-    const files: File[] = [];
+    const body = (await req.json().catch(() => ({}))) as {
+      pageId?: string;
+      override?: Partial<SurprisePageData>;
+    };
 
-    for (let i = 0; i < 16; i++) {
-      const item = formData.get(`slide_${i}`);
-      if (item && item instanceof File) {
-        files.push(item);
-      }
+    const pageId = (body.pageId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    let page: SurprisePageData | null = null;
+
+    if (pageId === "exemplo") {
+      page = {
+        id: "exemplo",
+        mode: body.override?.mode || "casal",
+        theme: body.override?.theme || "romance",
+        title: body.override?.title || "Gabriel & Carol",
+        subtitle: body.override?.subtitle || "História de Amor",
+        startDate: body.override?.startDate || "2024-08-12",
+        message:
+          body.override?.message ||
+          "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
+        photos:
+          body.override?.photos && body.override.photos.length > 0
+            ? body.override.photos
+            : [
+                "/demo-couple.jpg",
+                "/demo-cafe.jpg",
+                "/demo-friends.jpg",
+                "/demo-fireworks.jpg",
+              ],
+        musicId: body.override?.musicId || "romance",
+        paid: true,
+        createdAt: "2026-12-30T12:00:00.000Z",
+      };
+    } else if (pageId) {
+      page = await getSurprisePage(pageId);
     }
 
-    if (files.length < 2) {
+    if (!page) {
       return NextResponse.json(
-        { error: "Envie pelo menos 2 cards para gerar o vídeo." },
-        { status: 400 }
+        { error: "Página não encontrada para gerar o vídeo." },
+        { status: 404 }
       );
     }
 
-    await fs.mkdir(workDir, { recursive: true });
-
-    const slidePaths: string[] = [];
-    for (let i = 0; i < files.length; i++) {
-      const buf = Buffer.from(await files[i].arrayBuffer());
-      const p = path.join(workDir, `slide_${String(i).padStart(2, "0")}.jpg`);
-      await fs.writeFile(p, buf);
-      slidePaths.push(p);
+    if (!page.paid) {
+      return NextResponse.json(
+        { error: "Libere a página antes de baixar o vídeo em Motion Design." },
+        { status: 403 }
+      );
     }
 
-    const musicId = String(formData.get("musicId") || "romance");
-    const track = getMusicTrack(musicId);
-    const audioPath = path.join(process.cwd(), "public", "audio", track.filename);
-    let hasAudio = false;
+    const bundleDir = path.join(process.cwd(), ".remotion-bundle");
     try {
-      await fs.access(audioPath);
-      hasAudio = true;
+      await fs.access(bundleDir);
     } catch {
-      hasAudio = false;
-    }
-
-    const outputPath = path.join(workDir, "retrozap-2026-story.mp4");
-
-    // Build FFmpeg args: pass each still image ONCE (no -loop 1 before zoompan so zoom never resets/flickers!)
-    const args: string[] = ["-y"];
-    for (let i = 0; i < slidePaths.length; i++) {
-      args.push("-i", slidePaths[i]);
-    }
-
-    const audioInputIdx = slidePaths.length;
-    if (hasAudio) {
-      args.push("-stream_loop", "-1", "-i", audioPath);
-    }
-
-    // Filter complex: smooth 30fps Ken Burns motion on every slide (zero ugly Story bars!), then chain silky transitions
-    const totalSlides = slidePaths.length;
-    const filterParts: string[] = [];
-    for (let i = 0; i < totalSlides; i++) {
-      const isLast = i === totalSlides - 1;
-      const frames = Math.round((isLast ? SLIDE_DUR + 0.5 : SLIDE_DUR + FADE_DUR) * 30);
-      const zoomExpr =
-        i % 2 === 0
-          ? `min(zoom+0.0009,1.08)`
-          : `if(lte(on,1),1.08,max(1.0,zoom-0.0009))`;
-      filterParts.push(
-        `[${i}:v]scale=840:1493:force_original_aspect_ratio=increase,crop=840:1493,zoompan=z='${zoomExpr}':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=720x1280:fps=30,format=yuv420p,setsar=1[v${i}]`
+      return NextResponse.json(
+        { error: "Motor de Motion Design ainda não compilado neste ambiente." },
+        { status: 500 }
       );
     }
 
-    let prevLabel = "v0";
-    for (let i = 1; i < slidePaths.length; i++) {
-      const outLabel = i === slidePaths.length - 1 ? "vout" : `xf${i}`;
-      const offset = (i * SLIDE_DUR).toFixed(2);
-      const trans = TRANSITIONS[(i - 1) % TRANSITIONS.length];
-      filterParts.push(
-        `[${prevLabel}][v${i}]xfade=transition=${trans}:duration=${FADE_DUR}:offset=${offset}[${outLabel}]`
-      );
-      prevLabel = outLabel;
-    }
+    const track = getMusicTrack(page.musicId);
+    const inputProps = {
+      mode: page.mode,
+      theme: page.theme,
+      title: page.title,
+      subtitle: page.subtitle || "Nosso 2026",
+      quote: page.message || "",
+      startDate: page.startDate || "",
+      musicFilename: track.filename,
+      musicLabel: track.label,
+      photos: page.photos.slice(0, 6),
+    };
 
-    const totalDur = slidePaths.length * SLIDE_DUR + 0.4;
-    args.push("-filter_complex", filterParts.join(";"));
-    args.push("-map", "[vout]");
+    const mp4Buffer = await enqueueRender(async () => {
+      const workDir = path.join(os.tmpdir(), `nosso2026-motion-${crypto.randomUUID()}`);
+      await fs.mkdir(workDir, { recursive: true });
+      const outputLocation = path.join(workDir, "nosso-2026-motion.mp4");
 
-    if (hasAudio) {
-      args.push("-map", `${audioInputIdx}:a`);
-      args.push(
-        "-af",
-        `afade=t=in:st=0:d=0.5,afade=t=out:st=${Math.max(1, totalDur - 1.4).toFixed(2)}:d=1.4`
-      );
-      args.push("-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2");
-    }
+      const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || null;
 
-    // 100% WhatsApp / iOS / Android / Instagram / Windows Media Player compliant H.264 MP4!
-    args.push(
-      "-t",
-      totalDur.toFixed(2),
-      "-c:v",
-      "libx264",
-      "-profile:v",
-      "main",
-      "-level",
-      "4.0",
-      "-pix_fmt",
-      "yuv420p",
-      "-r",
-      "30",
-      "-preset",
-      "veryfast",
-      "-crf",
-      "23",
-      "-threads",
-      "1",
-      "-movflags",
-      "+faststart",
-      outputPath
-    );
+      try {
+        const composition = await selectComposition({
+          serveUrl: bundleDir,
+          id: "CustomerMotionReel",
+          inputProps,
+          browserExecutable,
+          chromiumOptions: {
+            disableWebSecurity: true,
+            gl: "angle",
+          },
+        });
 
-    await execFileAsync("ffmpeg", args, { timeout: 55_000 });
+        await renderMedia({
+          composition,
+          serveUrl: bundleDir,
+          codec: "h264",
+          pixelFormat: "yuv420p",
+          outputLocation,
+          inputProps,
+          concurrency: 1,
+          browserExecutable,
+          chromiumOptions: {
+            disableWebSecurity: true,
+            gl: "angle",
+          },
+        });
 
-    const mp4Buffer = await fs.readFile(outputPath);
+        return await fs.readFile(outputLocation);
+      } finally {
+        await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
+      }
+    });
 
-    return new NextResponse(mp4Buffer, {
+    return new NextResponse(new Uint8Array(mp4Buffer), {
       status: 200,
       headers: {
         "Content-Type": "video/mp4",
-        "Content-Disposition": 'attachment; filename="retrozap-2026-story.mp4"',
-        "Content-Length": String(mp4Buffer.length),
+        "Content-Disposition": 'attachment; filename="nosso-2026-motion.mp4"',
         "Cache-Control": "no-store",
       },
     });
   } catch (err) {
-    console.error("[RetroZap] FFmpeg render error:", err);
+    console.error("Remotion render-video error:", err);
     return NextResponse.json(
-      { error: "Erro ao renderizar o vídeo MP4. Tente novamente em alguns segundos." },
+      { error: "Não foi possível renderizar o vídeo Motion Design agora. Tente novamente em instantes." },
       { status: 500 }
     );
-  } finally {
-    await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
 }
