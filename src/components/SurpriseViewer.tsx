@@ -24,12 +24,12 @@ import {
   Lock,
   MessageCircle,
   Music,
+  Pause,
+  Play,
   Share2,
   ShieldCheck,
   Shuffle,
   Sparkles,
-  Volume2,
-  VolumeX,
   X,
 } from "lucide-react";
 import { SurprisePageData, SurpriseTheme } from "@/lib/surprise-store";
@@ -40,7 +40,6 @@ import {
   saveLocalPage,
   saveRenderedVideoBlob,
 } from "@/lib/local-vault";
-import { AmbientHearts } from "@/components/AmbientHearts";
 import { PageDecorations } from "@/components/PageDecorations";
 import { getMusicTrack } from "@/lib/music-tracks";
 import {
@@ -59,31 +58,35 @@ interface SurpriseViewerProps {
 
 const THEME_STYLES: Record<
   SurpriseTheme,
-  { bg: string; glow: string; accent: string; chip: string }
+  { bg: string; accent: string; chip: string; ring: string; bar: string }
 > = {
   romance: {
-    bg: "from-[#1c0812] via-[#2b0c1d] to-[#11060d]",
-    glow: "bg-rose-500/25",
+    bg: "bg-[#0D070B]",
     accent: "text-rose-300",
-    chip: "bg-rose-500/20 text-rose-200 border-rose-400/30",
+    chip: "bg-rose-500/15 text-rose-200 border-rose-400/25",
+    ring: "ring-rose-400/20",
+    bar: "bg-rose-400",
   },
   aurora: {
-    bg: "from-[#071511] via-[#0c241d] to-[#071014]",
-    glow: "bg-emerald-500/25",
+    bg: "bg-[#060E0C]",
     accent: "text-emerald-300",
-    chip: "bg-emerald-500/20 text-emerald-200 border-emerald-400/30",
+    chip: "bg-emerald-500/15 text-emerald-200 border-emerald-400/25",
+    ring: "ring-emerald-400/20",
+    bar: "bg-emerald-400",
   },
   dourado: {
-    bg: "from-[#181106] via-[#291e0a] to-[#0e0b06]",
-    glow: "bg-amber-400/25",
+    bg: "bg-[#0E0B06]",
     accent: "text-amber-200",
-    chip: "bg-amber-400/20 text-amber-200 border-amber-300/30",
+    chip: "bg-amber-400/15 text-amber-200 border-amber-300/25",
+    ring: "ring-amber-300/20",
+    bar: "bg-amber-300",
   },
   noite: {
-    bg: "from-[#0a0b1a] via-[#171936] to-[#080914]",
-    glow: "bg-indigo-500/25",
+    bg: "bg-[#070812]",
     accent: "text-indigo-200",
-    chip: "bg-indigo-400/20 text-indigo-200 border-indigo-300/30",
+    chip: "bg-indigo-400/15 text-indigo-200 border-indigo-300/25",
+    ring: "ring-indigo-400/20",
+    bar: "bg-indigo-400",
   },
 };
 
@@ -132,6 +135,7 @@ export function SurpriseViewer({
     !initialPage?.paid || Boolean(justUnlocked) || initialPage?.id === "exemplo" || Boolean(localPageId)
   );
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -176,7 +180,6 @@ export function SurpriseViewer({
         if (justUnlocked) {
           setShareModalOpen(true);
         }
-        // Check if this browser already has the rendered MP4 video mounted locally!
         const videoKey = `${updated.id}-${updated.motionStyle || "editorial"}-${updated.motionSeed || 2026}`;
         const existingBlob = await getRenderedVideoBlob(videoKey);
         if (active && existingBlob) {
@@ -200,7 +203,7 @@ export function SurpriseViewer({
     if (!page || page.photos.length <= 1 || renderingVideo) return;
     const id = setInterval(() => {
       setPhotoIndex((p) => (p + 1) % page.photos.length);
-    }, 4400);
+    }, 5200);
     return () => clearInterval(id);
   }, [page?.photos.length, renderingVideo]);
 
@@ -286,7 +289,6 @@ export function SurpriseViewer({
       motionSeed: next.motionSeed,
     };
     setPage(updated);
-    // Clear cached MP4 blob since animation style changed
     if (cachedVideoUrl) {
       URL.revokeObjectURL(cachedVideoUrl);
       setCachedVideoUrl(null);
@@ -478,7 +480,6 @@ export function SurpriseViewer({
   const handleDownloadVideo = async () => {
     if (!page.paid || renderingVideo) return;
 
-    // Already mounted in user's browser? Download instantaneously with ZERO server load!
     if (cachedVideoBlob) {
       triggerBlobDownload(cachedVideoBlob);
       return;
@@ -512,7 +513,6 @@ export function SurpriseViewer({
       setVideoProgress(98);
       const mp4Blob = await res.blob();
 
-      // Store locally inside user's browser (server already deleted temp file!)
       const videoKey = `${page.id}-${page.motionStyle || "editorial"}-${page.motionSeed || 2026}`;
       await saveRenderedVideoBlob(videoKey, mp4Blob);
       setCachedVideoBlob(mp4Blob);
@@ -599,22 +599,18 @@ export function SurpriseViewer({
   };
 
   return (
-    <div className={`relative min-h-screen overflow-hidden bg-gradient-to-b ${theme.bg} px-4 py-6 text-white sm:py-8`}>
+    <div className={`relative min-h-screen overflow-x-hidden ${theme.bg} text-white`}>
       <audio ref={audioRef} src={activeTrack.src} loop preload="auto" />
 
-      {/* Full-bleed Immersive Ambilight Backdrop blended with active photo */}
+      {/* Subtle Apple-Music style living photo glow + animated aurora mesh */}
       {page.photos[photoIndex] && (
         <img
           src={page.photos[photoIndex]}
           alt=""
-          className="pointer-events-none fixed inset-0 h-full w-full scale-125 object-cover opacity-45 blur-3xl transition-all duration-1000"
+          className="pointer-events-none fixed inset-0 h-full w-full scale-125 object-cover opacity-20 blur-[90px] transition-all duration-1000"
         />
       )}
-      <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
-      <div className="pointer-events-none fixed inset-0">
-        <PageDecorations mode={page.mode} theme={page.theme} />
-        <AmbientHearts mode={page.mode} theme={page.theme} />
-      </div>
+      <PageDecorations mode={page.mode} theme={page.theme} />
 
       {/* Gift Envelope Opening Screen */}
       <AnimatePresence>
@@ -623,9 +619,9 @@ export function SurpriseViewer({
             initial={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 1.04 }}
             transition={{ duration: 0.45 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6 backdrop-blur-xl"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6 backdrop-blur-2xl"
           >
-            <div className="w-full max-w-sm rounded-[32px] border border-white/15 bg-white/10 p-8 text-center shadow-2xl backdrop-blur-md">
+            <div className="w-full max-w-sm rounded-[32px] border border-white/15 bg-white/[0.06] p-8 text-center shadow-2xl backdrop-blur-xl">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-300 shadow-lg shadow-rose-500/20">
                 <Gift className="h-8 w-8" />
               </div>
@@ -635,7 +631,7 @@ export function SurpriseViewer({
               <h2 className="mt-2 font-serif text-3xl font-bold italic text-white">
                 {page.title}
               </h2>
-              <p className="mt-2 text-xs text-white/75">
+              <p className="mt-2 text-xs text-white/70">
                 Aumente o som para viver esse momento com música.
               </p>
               <button
@@ -651,70 +647,61 @@ export function SurpriseViewer({
         )}
       </AnimatePresence>
 
-      {/* Decorated Polaroid Memory Wall with Ribbon Pins on Desktop Sides */}
-      {page.photos.length > 0 && (
-        <div className="pointer-events-none fixed inset-0 hidden items-center justify-between px-10 xl:px-20 lg:flex">
-          <div className="space-y-8 pt-10">
-            <motion.div
-              animate={{ y: [0, -8, 0] }}
-              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-              className="relative w-48 -rotate-6 rounded-2xl bg-[#FCFAF7] p-2.5 pb-7 shadow-2xl"
-            >
-              <div className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-2 rounded-sm bg-rose-400/80 shadow-xs" />
-              <img src={page.photos[0]} alt="" className="aspect-[3/4] w-full rounded-xl object-cover" />
-              <p className="mt-2 text-center font-serif text-xs italic text-slate-700">{page.title}</p>
-            </motion.div>
-            <motion.div
-              animate={{ y: [0, 8, 0] }}
-              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-              className="relative ml-10 w-44 rotate-6 rounded-2xl bg-[#FCFAF7] p-2.5 pb-7 shadow-2xl opacity-95"
-            >
-              <div className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-amber-300/85 shadow-xs" />
-              <img
-                src={page.photos[1 % page.photos.length]}
-                alt=""
-                className="aspect-[3/4] w-full rounded-xl object-cover"
-              />
-              <p className="mt-2 text-center font-serif text-xs italic text-slate-700">2026</p>
-            </motion.div>
+      {/* Clean Translucent Top Navigation */}
+      <header className="relative z-20 border-b border-white/10 bg-black/20 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <Link href="/" className="font-serif text-lg font-bold italic text-white/95 hover:text-white">
+              Nosso 2026
+            </Link>
+            {isExemplo && (
+              <div className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] p-1 sm:flex">
+                {[
+                  { id: "casal" as const, label: "Amor ❤️" },
+                  { id: "amigos" as const, label: "Amizade 🥂" },
+                  { id: "familia" as const, label: "Família 🏡" },
+                  { id: "virada" as const, label: "Virada ✨" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => applyDemoPreset(item.id)}
+                    className="rounded-full px-3 py-1 text-[11px] font-bold text-white/80 transition hover:bg-white/15 hover:text-white"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="space-y-8 pt-10">
-            <motion.div
-              animate={{ y: [0, 9, 0] }}
-              transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut" }}
-              className="relative w-48 rotate-6 rounded-2xl bg-[#FCFAF7] p-2.5 pb-7 shadow-2xl"
-            >
-              <div className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 -rotate-2 rounded-sm bg-rose-400/80 shadow-xs" />
-              <img
-                src={page.photos[2 % page.photos.length]}
-                alt=""
-                className="aspect-[3/4] w-full rounded-xl object-cover"
-              />
-              <p className="mt-2 text-center font-serif text-xs italic text-slate-700">Memórias</p>
-            </motion.div>
-            <motion.div
-              animate={{ y: [0, -7, 0] }}
-              transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
-              className="relative -ml-8 w-44 -rotate-6 rounded-2xl bg-[#FCFAF7] p-2.5 pb-7 shadow-2xl opacity-95"
-            >
-              <div className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-3 rounded-sm bg-emerald-400/80 shadow-xs" />
-              <img
-                src={page.photos[3 % page.photos.length]}
-                alt=""
-                className="aspect-[3/4] w-full rounded-xl object-cover"
-              />
-              <p className="mt-2 text-center font-serif text-xs italic text-slate-700">Para sempre</p>
-            </motion.div>
+          <div className="flex items-center gap-2">
+            {page.paid ? (
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-white/90"
+              >
+                <Share2 className="h-3.5 w-3.5 text-emerald-600" />
+                Baixar / Compartilhar
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleUnlockCheckout}
+                disabled={checkoutLoading}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-[#20bd5a]"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                Liberar ({priceLabel})
+              </button>
+            )}
           </div>
         </div>
-      )}
 
-      {/* Center Cinema & Memory Stage */}
-      <div className="relative z-10 mx-auto flex max-w-md flex-col items-center">
-        {/* Live Theme Switcher on /p/exemplo */}
+        {/* Mobile Demo Theme Switcher */}
         {isExemplo && (
-          <div className="mb-3 flex w-full items-center justify-between gap-1.5 rounded-2xl border border-white/15 bg-black/30 p-1.5 backdrop-blur-md">
+          <div className="flex items-center justify-center gap-1 border-t border-white/5 px-3 py-2 sm:hidden">
             {[
               { id: "casal" as const, label: "Amor ❤️" },
               { id: "amigos" as const, label: "Amizade 🥂" },
@@ -725,251 +712,331 @@ export function SurpriseViewer({
                 key={item.id}
                 type="button"
                 onClick={() => applyDemoPreset(item.id)}
-                className="flex-1 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-white/90 transition hover:bg-white/15"
+                className="flex-1 rounded-full bg-white/[0.06] py-1.5 text-[11px] font-bold text-white/85"
               >
                 {item.label}
               </button>
             ))}
           </div>
         )}
+      </header>
 
-        {/* Top Floating Bar: Music + Paid-only Share/Download Button */}
-        <div className="mb-3 flex w-full items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={toggleMusic}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/15"
-          >
-            {musicPlaying ? (
-              <Volume2 className="h-4 w-4 text-[#25D366]" />
-            ) : (
-              <VolumeX className="h-4 w-4 text-white/75" />
-            )}
-            <span className="max-w-[125px] truncate">
-              {musicPlaying ? activeTrack.label : "Ouvir música"}
-            </span>
-          </button>
-
-          {page.paid ? (
-            <button
-              type="button"
-              onClick={() => setShareModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-white/90"
+      {/* MAIN 2-COLUMN LUXURY EDITORIAL STAGE (Zero kitsch clutter, zero empty void!) */}
+      <main className="relative z-10 mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
+        <div className="grid items-start gap-8 lg:grid-cols-12">
+          {/* LEFT COLUMN (5 cols): 9:16 Cinema Motion Design Player + Style Shuffler */}
+          <div className="mx-auto w-full max-w-[380px] lg:sticky lg:top-8 lg:col-span-5 lg:max-w-none">
+            <div
+              className={`relative aspect-[9/16] w-full overflow-hidden rounded-[34px] bg-slate-950 shadow-[0_32px_90px_rgba(0,0,0,0.65)] ring-1 ${theme.ring}`}
             >
-              <Share2 className="h-3.5 w-3.5 text-emerald-600" />
-              Compartilhar / Baixar
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleUnlockCheckout}
-              disabled={checkoutLoading}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-[#20bd5a]"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              Liberar ({priceLabel})
-            </button>
-          )}
-        </div>
-
-        {/* Randomized Animation Switcher Bar (Available on preview, local, and /p/exemplo!) */}
-        {(isExemplo || isLocalOnly || !page.paid) && (
-          <div className="mb-3 flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/35 px-3.5 py-2 backdrop-blur-md">
-            <div className="min-w-0 pr-2">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-white/55">
-                Estilo da animação
-              </p>
-              <p className="truncate text-xs font-extrabold text-white">
-                {activeMotionMeta.label}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleShuffleMotion}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-white/25"
-            >
-              <Shuffle className="h-3.5 w-3.5 text-[#25D366]" />
-              Sortear outro
-            </button>
-          </div>
-        )}
-
-        {/* Main 9:16 LIVE REMOTION 2D MOTION DESIGN PLAYER */}
-        <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[32px] bg-slate-950 shadow-2xl ring-1 ring-white/20">
-          {mounted ? (
-            <Player
-              key={`${page.theme}-${page.mode}-${page.title}-${page.motionStyle || "editorial"}-${page.motionSeed || 2026}`}
-              component={CustomerMotionReel}
-              inputProps={{
-                mode: page.mode,
-                theme: page.theme,
-                title: page.title,
-                subtitle: page.subtitle || "Nosso 2026",
-                quote: page.message || "",
-                startDate: page.startDate || "",
-                musicFilename: activeTrack.filename,
-                musicLabel: activeTrack.label,
-                motionStyle: page.motionStyle || "editorial",
-                motionSeed: page.motionSeed || 2026,
-                photos: page.photos,
-                disableInternalAudio: true,
-              }}
-              durationInFrames={540}
-              compositionWidth={720}
-              compositionHeight={1280}
-              fps={30}
-              autoPlay
-              loop
-              controls
-              style={{ width: "100%", height: "100%" }}
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#FCFAF7]">
-              <Loader2 className="h-7 w-7 animate-spin text-rose-500" />
-            </div>
-          )}
-        </div>
-
-        {/* Live Real-Time Digit Counter Card */}
-        {elapsed && (
-          <div className="mt-4 w-full rounded-3xl border border-white/15 bg-black/30 p-4 text-center backdrop-blur-md">
-            <p className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] ${theme.accent}`}>
-              <Heart className="h-3 w-3 animate-pulse fill-current" />
-              Juntos há
-            </p>
-            <div className="mt-2.5 grid grid-cols-6 gap-1.5">
-              {[
-                { v: elapsed.years, l: "Anos" },
-                { v: elapsed.months, l: "Meses" },
-                { v: elapsed.days, l: "Dias" },
-                { v: elapsed.hours, l: "Horas" },
-                { v: elapsed.minutes, l: "Min" },
-                { v: elapsed.seconds, l: "Seg" },
-              ].map((u) => (
-                <div key={u.l} className="rounded-xl border border-white/10 bg-white/10 py-2">
-                  <p className="text-base font-extrabold tabular-nums text-white">
-                    {String(u.v).padStart(2, "0")}
-                  </p>
-                  <p className="text-[9px] font-semibold uppercase text-white/65">{u.l}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Mini Memory Strip */}
-        {page.photos.length > 1 && (
-          <div className="mt-3 flex w-full justify-center gap-2 overflow-x-auto py-1">
-            {page.photos.map((src, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setPhotoIndex(idx)}
-                className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition ${
-                  idx === photoIndex
-                    ? "scale-105 border-white shadow-lg"
-                    : "border-white/25 opacity-60 hover:opacity-100"
-                }`}
-              >
-                <img src={src} alt="" className="h-full w-full object-cover" />
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Paywall Card ONLY when unpaid */}
-        {!page.paid && (
-          <div className="mt-5 w-full rounded-3xl border border-white/15 bg-black/45 p-6 text-center shadow-2xl backdrop-blur-xl">
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${theme.chip}`}>
-              <Sparkles className="h-3 w-3" />
-              Prévia gratuita pronta no seu navegador
-            </span>
-            <h2 className="mt-3 font-serif text-2xl font-bold italic text-white">
-              Libere para baixar e enviar
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-white/80">
-              Baixe o <strong>vídeo Motion Design 2D em HD com música</strong> direto no seu aparelho
-              (nada fica guardado no nosso servidor) e libere o envio com <strong>QR Code</strong>.
-            </p>
-
-            <div className="mt-3.5 flex items-baseline justify-center gap-2">
-              <span className="text-xs text-white/45 line-through">
-                {PRODUCT_ORIGINAL_PRICE_LABEL}
-              </span>
-              <span className="text-4xl font-black text-[#25D366]">{priceLabel}</span>
-            </div>
-            <p className="text-[11px] text-white/65">Pix ou Cartão • Pagamento único • Libera na hora</p>
-
-            <button
-              type="button"
-              disabled={checkoutLoading}
-              onClick={handleUnlockCheckout}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-4 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-[#20bd5a] disabled:opacity-60"
-            >
-              {checkoutLoading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Abrindo Pix / Cartão...
-                </>
+              {mounted ? (
+                <Player
+                  key={`${page.theme}-${page.mode}-${page.title}-${page.motionStyle || "editorial"}-${page.motionSeed || 2026}`}
+                  component={CustomerMotionReel}
+                  inputProps={{
+                    mode: page.mode,
+                    theme: page.theme,
+                    title: page.title,
+                    subtitle: page.subtitle || "Nosso 2026",
+                    quote: page.message || "",
+                    startDate: page.startDate || "",
+                    musicFilename: activeTrack.filename,
+                    musicLabel: activeTrack.label,
+                    motionStyle: page.motionStyle || "editorial",
+                    motionSeed: page.motionSeed || 2026,
+                    photos: page.photos,
+                    disableInternalAudio: true,
+                  }}
+                  durationInFrames={540}
+                  compositionWidth={720}
+                  compositionHeight={1280}
+                  fps={30}
+                  autoPlay
+                  loop
+                  controls
+                  style={{ width: "100%", height: "100%" }}
+                />
               ) : (
-                <>Liberar Vídeo HD + Link por {priceLabel}</>
+                <div className="flex h-full w-full items-center justify-center bg-[#FCFAF7]">
+                  <Loader2 className="h-7 w-7 animate-spin text-rose-500" />
+                </div>
               )}
-            </button>
-
-            {checkoutError && (
-              <p className="mt-2 rounded-xl bg-red-500/20 px-3 py-2 text-xs text-red-200">
-                {checkoutError}
-              </p>
-            )}
-
-            <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-white/60">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
-              Stripe Brasil • Privacidade total nas suas fotos
             </div>
 
-            <div className="mt-3">
-              {!showCoupon ? (
+            {/* Sleek Animation Style Randomizer Pill */}
+            {(isExemplo || isLocalOnly || !page.paid) && (
+              <div className="mt-3.5 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5 backdrop-blur-md">
+                <div className="min-w-0 pr-2">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/45">
+                    Estilo Motion Design
+                  </p>
+                  <p className="truncate text-xs font-extrabold text-white">
+                    {activeMotionMeta.label}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowCoupon(true)}
-                  className="text-[11px] font-semibold text-white/55 underline underline-offset-2 hover:text-white"
+                  onClick={handleShuffleMotion}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-[11px] font-extrabold text-white transition hover:bg-white/20"
                 >
-                  Tenho um cupom
+                  <Shuffle className="h-3.5 w-3.5 text-[#25D366]" />
+                  Sortear outro
                 </button>
-              ) : (
-                <form onSubmit={handleCouponSubmit} className="mt-2 flex gap-1.5">
-                  <input
-                    type="text"
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value)}
-                    placeholder="Cupom"
-                    className="flex-1 rounded-xl border border-white/20 bg-black/40 px-3 py-2 text-xs font-bold uppercase text-white placeholder:text-white/40 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={couponLoading}
-                    className="rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-slate-950"
-                  >
-                    {couponLoading ? "..." : "Aplicar"}
-                  </button>
-                </form>
-              )}
-              {couponError && <p className="mt-1 text-xs text-red-300">{couponError}</p>}
-            </div>
+              </div>
+            )}
           </div>
-        )}
 
-        {/* Discreet Viral Footer */}
-        <div className="mt-6 text-center">
+          {/* RIGHT COLUMN (7 cols): Living Editorial Sanctuary Bento */}
+          <div className="space-y-5 lg:col-span-7">
+            {/* 1. Editorial Love Letter Card */}
+            <div className="rounded-[30px] border border-white/10 bg-white/[0.04] p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-widest ${theme.chip}`}
+              >
+                <Heart className="h-3 w-3 fill-current" />
+                {page.subtitle || "Nosso 2026"}
+              </span>
+
+              <h1 className="mt-4 font-serif text-4xl font-bold italic leading-tight text-white sm:text-5xl">
+                {page.title}
+              </h1>
+
+              {page.message && (
+                <p className="mt-4 border-l-2 border-white/20 pl-4 text-base leading-relaxed text-white/85 sm:text-lg">
+                  &ldquo;{page.message}&rdquo;
+                </p>
+              )}
+            </div>
+
+            {/* 2. Spotify / Apple Music Style Interactive Soundtrack Card */}
+            <div className="flex items-center justify-between gap-4 rounded-[26px] border border-white/10 bg-white/[0.04] p-4 backdrop-blur-xl">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-1 ring-white/15">
+                  <img
+                    src={page.photos[0] || "/demo-couple.jpg"}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-sm font-extrabold text-white">{activeTrack.label}</p>
+                    {musicPlaying && (
+                      <div className="flex h-3.5 items-end gap-0.5">
+                        <span className={`w-0.5 animate-pulse rounded-full ${theme.bar} h-full`} />
+                        <span className={`w-0.5 animate-bounce rounded-full ${theme.bar} h-2/3`} />
+                        <span className={`w-0.5 animate-pulse rounded-full ${theme.bar} h-4/5`} />
+                      </div>
+                    )}
+                  </div>
+                  <p className="truncate text-xs text-white/55">{activeTrack.vibe}</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleMusic}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 shadow-lg transition hover:scale-105"
+                aria-label={musicPlaying ? "Pausar música" : "Tocar música"}
+              >
+                {musicPlaying ? (
+                  <Pause className="h-5 w-5 fill-current" />
+                ) : (
+                  <Play className="ml-0.5 h-5 w-5 fill-current" />
+                )}
+              </button>
+            </div>
+
+            {/* 3. Live Real-Time Counter Card */}
+            {elapsed && (
+              <div className="rounded-[26px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
+                <div className="flex items-center justify-between">
+                  <p
+                    className={`inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.2em] ${theme.accent}`}
+                  >
+                    <span className={`h-2 w-2 animate-ping rounded-full ${theme.bar}`} />
+                    Juntos há
+                  </p>
+                  <span className="text-[11px] font-semibold text-white/45">
+                    Contador em tempo real
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {[
+                    { v: elapsed.years, l: "Anos" },
+                    { v: elapsed.months, l: "Meses" },
+                    { v: elapsed.days, l: "Dias" },
+                    { v: elapsed.hours, l: "Horas" },
+                    { v: elapsed.minutes, l: "Min" },
+                    { v: elapsed.seconds, l: "Seg" },
+                  ].map((u) => (
+                    <div
+                      key={u.l}
+                      className="rounded-2xl border border-white/10 bg-black/30 py-3 text-center"
+                    >
+                      <p className="text-xl font-black tabular-nums text-white">
+                        {String(u.v).padStart(2, "0")}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/50">
+                        {u.l}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 4. Interactive Photo Album Mosaic (Click any photo for full-screen Lightbox!) */}
+            {page.photos.length > 0 && (
+              <div className="rounded-[26px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
+                <div className="mb-3.5 flex items-center justify-between">
+                  <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-white/75">
+                    Galeria de Memórias ({page.photos.length})
+                  </h2>
+                  <span className="text-[11px] text-white/45">Toque para ampliar</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {page.photos.map((src, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setPhotoIndex(idx);
+                        setLightboxPhoto(src);
+                      }}
+                      className="group relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 bg-black/30"
+                    >
+                      <img
+                        src={src}
+                        alt=""
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 5. Paywall Conversion Card ONLY when unpaid */}
+            {!page.paid && (
+              <div className="rounded-[30px] border border-emerald-400/25 bg-gradient-to-br from-emerald-500/15 via-white/[0.05] to-rose-500/10 p-6 text-center shadow-2xl backdrop-blur-xl sm:p-7">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-200">
+                  <Sparkles className="h-3 w-3" />
+                  Prévia pronta no seu navegador
+                </span>
+                <h2 className="mt-3 font-serif text-2xl font-bold italic text-white sm:text-3xl">
+                  Libere para baixar e enviar
+                </h2>
+                <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-white/80">
+                  Baixe o <strong>vídeo Motion Design 2D em HD com música</strong> direto no seu
+                  aparelho (nada fica guardado no nosso servidor) e libere o envio com{" "}
+                  <strong>QR Code</strong>.
+                </p>
+
+                <div className="mt-4 flex items-baseline justify-center gap-2">
+                  <span className="text-xs text-white/45 line-through">
+                    {PRODUCT_ORIGINAL_PRICE_LABEL}
+                  </span>
+                  <span className="text-4xl font-black text-[#25D366]">{priceLabel}</span>
+                </div>
+                <p className="text-[11px] text-white/60">
+                  Pix ou Cartão • Pagamento único • Libera na hora
+                </p>
+
+                <button
+                  type="button"
+                  disabled={checkoutLoading}
+                  onClick={handleUnlockCheckout}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-4 text-sm font-black text-slate-950 shadow-xl shadow-emerald-500/20 transition hover:bg-[#20bd5a] disabled:opacity-60"
+                >
+                  {checkoutLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Abrindo Pix / Cartão...
+                    </>
+                  ) : (
+                    <>Liberar Vídeo HD + Link por {priceLabel}</>
+                  )}
+                </button>
+
+                {checkoutError && (
+                  <p className="mt-2 rounded-xl bg-red-500/20 px-3 py-2 text-xs text-red-200">
+                    {checkoutError}
+                  </p>
+                )}
+
+                <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-white/60">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
+                  Stripe Brasil • Privacidade total nas suas fotos
+                </div>
+
+                <div className="mt-3">
+                  {!showCoupon ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowCoupon(true)}
+                      className="text-[11px] font-semibold text-white/50 underline underline-offset-2 hover:text-white"
+                    >
+                      Tenho um cupom
+                    </button>
+                  ) : (
+                    <form onSubmit={handleCouponSubmit} className="mx-auto mt-2 flex max-w-xs gap-1.5">
+                      <input
+                        type="text"
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value)}
+                        placeholder="Cupom"
+                        className="flex-1 rounded-xl border border-white/20 bg-black/40 px-3 py-2 text-xs font-bold uppercase text-white placeholder:text-white/40 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={couponLoading}
+                        className="rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-slate-950"
+                      >
+                        {couponLoading ? "..." : "Aplicar"}
+                      </button>
+                    </form>
+                  )}
+                  {couponError && <p className="mt-1 text-xs text-red-300">{couponError}</p>}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Clean Viral Footer */}
+        <div className="mt-12 text-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-4 py-1.5 text-[11px] font-semibold text-white/75 backdrop-blur-md transition hover:bg-white/15 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-5 py-2 text-xs font-bold text-white/75 backdrop-blur-md transition hover:bg-white/10 hover:text-white"
           >
-            <Music className="h-3 w-3 text-[#25D366]" />
+            <Music className="h-3.5 w-3.5 text-[#25D366]" />
             Criar uma surpresa como esta
           </Link>
         </div>
-      </div>
+      </main>
+
+      {/* Fullscreen Photo Lightbox */}
+      {lightboxPhoto && (
+        <div
+          onClick={() => setLightboxPhoto(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-xl"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxPhoto(null)}
+            aria-label="Fechar foto"
+            className="absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={lightboxPhoto}
+            alt=""
+            className="max-h-[88vh] max-w-full rounded-2xl object-contain shadow-2xl"
+          />
+        </div>
+      )}
 
       {/* Paid-only Share & Download Modal */}
       {page.paid && shareModalOpen && (
@@ -990,7 +1057,6 @@ export function SurpriseViewer({
             </p>
 
             <div className="mt-4 space-y-2.5">
-              {/* Primary: Render/Download MP4 kept mounted in browser */}
               <button
                 type="button"
                 onClick={handleDownloadVideo}
@@ -1042,7 +1108,6 @@ export function SurpriseViewer({
                 <p className="text-center text-xs font-semibold text-red-300">{videoError}</p>
               )}
 
-              {/* Optional: On-Demand Shareable Link + QR Code for sending to another phone */}
               {shareUrl ? (
                 <>
                   <div className="grid grid-cols-2 gap-2 pt-1">
