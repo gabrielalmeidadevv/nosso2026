@@ -256,7 +256,7 @@ export async function POST(req: NextRequest) {
           scale: 0.75,
           outputLocation,
           inputProps,
-          concurrency: Math.min(4, Math.max(2, os.cpus().length)),
+          concurrency: 1,
           browserExecutable,
           timeoutInMilliseconds: 120000,
           chromiumOptions,
