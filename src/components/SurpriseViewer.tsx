@@ -10,14 +10,12 @@ import {
   Copy,
   Download,
   Film,
+  Gift,
   Heart,
   Loader2,
   Lock,
   MessageCircle,
   Music,
-  Pause,
-  Play,
-  QrCode,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -38,31 +36,31 @@ interface SurpriseViewerProps {
 
 const THEME_STYLES: Record<
   SurpriseTheme,
-  { bg: string; glow: string; pill: string; accent: string }
+  { bg: string; glow: string; accent: string; chip: string }
 > = {
-  aurora: {
-    bg: "from-[#071411] via-[#0c241d] to-[#081018]",
-    glow: "bg-emerald-500/25",
-    pill: "bg-[#25D366] text-slate-950",
-    accent: "text-emerald-300",
-  },
   romance: {
-    bg: "from-[#1a0812] via-[#2d0c1e] to-[#120714]",
+    bg: "from-[#1c0812] via-[#2b0c1d] to-[#11060d]",
     glow: "bg-rose-500/25",
-    pill: "bg-rose-400 text-slate-950",
     accent: "text-rose-300",
+    chip: "bg-rose-500/20 text-rose-200 border-rose-400/30",
+  },
+  aurora: {
+    bg: "from-[#071511] via-[#0c241d] to-[#071014]",
+    glow: "bg-emerald-500/25",
+    accent: "text-emerald-300",
+    chip: "bg-emerald-500/20 text-emerald-200 border-emerald-400/30",
   },
   dourado: {
-    bg: "from-[#171106] via-[#2a1f0a] to-[#0e0b08]",
+    bg: "from-[#181106] via-[#291e0a] to-[#0e0b06]",
     glow: "bg-amber-400/25",
-    pill: "bg-amber-300 text-slate-950",
     accent: "text-amber-200",
+    chip: "bg-amber-400/20 text-amber-200 border-amber-300/30",
   },
   noite: {
-    bg: "from-[#0a0b1a] via-[#171836] to-[#090912]",
+    bg: "from-[#0a0b1a] via-[#171936] to-[#080914]",
     glow: "bg-indigo-500/25",
-    pill: "bg-indigo-300 text-slate-950",
     accent: "text-indigo-200",
+    chip: "bg-indigo-400/20 text-indigo-200 border-indigo-300/30",
   },
 };
 
@@ -99,6 +97,7 @@ function computeElapsed(dateStr: string, now: Date) {
 
 export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProps) {
   const [page, setPage] = useState<SurprisePageData>(initialPage);
+  const [opened, setOpened] = useState(!initialPage.paid || Boolean(justUnlocked) || initialPage.id === "exemplo");
   const [photoIndex, setPhotoIndex] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -109,7 +108,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(Boolean(justUnlocked));
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [renderingVideo, setRenderingVideo] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
@@ -119,57 +118,58 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   const audioRef = useRef<HTMLAudioElement>(null);
   const storyCardRef = useRef<HTMLDivElement>(null);
 
-  const theme = THEME_STYLES[page.theme || "aurora"];
+  const theme = THEME_STYLES[page.theme || "romance"];
   const activeTrack = getMusicTrack(page.musicId);
   const isExemplo = page.id === "exemplo";
   const priceLabel = formatPriceBRL(PRODUCT_PRICE_CENTS);
   const elapsed = useMemo(() => computeElapsed(page.startDate, now), [page.startDate, now]);
 
   const applyDemoPreset = (preset: "casal" | "amigos" | "familia" | "virada") => {
-    if (preset === "casal") {
-      setPage((p) => ({
-        ...p,
-        mode: "casal",
-        theme: "romance",
+    const configs = {
+      casal: {
+        mode: "casal" as const,
+        theme: "romance" as const,
+        musicId: "romance",
         title: "Gabriel & Carol",
         subtitle: "História de Amor",
         message: "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
         photos: ["/demo-couple.jpg", "/demo-friends.jpg"],
-      }));
-      setPhotoIndex(0);
-    } else if (preset === "amigos") {
-      setPage((p) => ({
-        ...p,
-        mode: "amigos",
-        theme: "aurora",
+      },
+      amigos: {
+        mode: "amigos" as const,
+        theme: "aurora" as const,
+        musicId: "amizade",
         title: "Turma de Milhões",
         subtitle: "Amizade Verdadeira",
-        message: "Que 2027 traga ainda mais risadas e histórias juntos!",
+        message: "Que 2027 traga ainda mais risadas e histórias juntos.",
         photos: ["/demo-friends.jpg", "/demo-couple.jpg"],
-      }));
-      setPhotoIndex(0);
-    } else if (preset === "familia") {
-      setPage((p) => ({
-        ...p,
-        mode: "familia",
-        theme: "dourado",
+      },
+      familia: {
+        mode: "familia" as const,
+        theme: "dourado" as const,
+        musicId: "familia",
         title: "Nossa Família",
         subtitle: "Gratidão 2026",
         message: "O melhor lugar do mundo sempre vai ser ao lado de vocês.",
         photos: ["/demo-friends.jpg", "/demo-couple.jpg"],
-      }));
-      setPhotoIndex(0);
-    } else {
-      setPage((p) => ({
-        ...p,
-        mode: "familia",
-        theme: "noite",
+      },
+      virada: {
+        mode: "familia" as const,
+        theme: "noite" as const,
+        musicId: "virada",
         title: "Feliz 2027!",
         subtitle: "Virada Inesquecível",
         message: "Brindando tudo o que vivemos juntos neste ano incrível.",
         photos: ["/demo-couple.jpg", "/demo-friends.jpg"],
-      }));
-      setPhotoIndex(0);
+      },
+    };
+    const next = configs[preset];
+    setPage((p) => ({ ...p, ...next }));
+    setPhotoIndex(0);
+    if (musicPlaying && audioRef.current) {
+      const nextTrack = getMusicTrack(next.musicId);
+      audioRef.current.src = nextTrack.src;
+      audioRef.current.play().catch(() => {});
     }
   };
 
@@ -182,7 +182,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
     if (page.photos.length <= 1 || renderingVideo) return;
     const id = setInterval(() => {
       setPhotoIndex((p) => (p + 1) % page.photos.length);
-    }, 3200);
+    }, 4400);
     return () => clearInterval(id);
   }, [page.photos.length, renderingVideo]);
 
@@ -209,6 +209,19 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       .then(setQrDataUrl)
       .catch(() => {});
   }, [page.paid, page.id]);
+
+  const handleOpenGift = () => {
+    setOpened(true);
+    confetti({
+      particleCount: 75,
+      spread: 70,
+      origin: { y: 0.55 },
+      colors: ["#fb7185", "#f43f5e", "#fde68a", "#ffffff"],
+    });
+    if (audioRef.current) {
+      audioRef.current.play().then(() => setMusicPlaying(true)).catch(() => {});
+    }
+  };
 
   const toggleMusic = () => {
     if (!audioRef.current) return;
@@ -265,6 +278,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       const data = await res.json();
       if (data.valid) {
         setPage((prev) => ({ ...prev, paid: true }));
+        setShareModalOpen(true);
         confetti({ particleCount: 100, spread: 75, origin: { y: 0.6 } });
       } else {
         setCouponError(data.error || "Cupom inválido.");
@@ -302,15 +316,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
 
       const formData = new FormData();
       formData.append("musicId", page.musicId || "romance");
-      // Always capture 6 smooth story frames cycling through user's photos
-      const frameCount = Math.min(Math.max(totalSlides, 4), 6);
+      const frameCount = Math.min(Math.max(totalSlides, 3), 6);
       for (let i = 0; i < frameCount; i++) {
         const targetIdx = i % totalSlides;
-        setVideoStageLabel(`Preparando cena ${i + 1}/${frameCount}...`);
+        setVideoStageLabel(`Capturando cena ${i + 1}/${frameCount}...`);
         setVideoProgress(Math.round(((i + 1) / frameCount) * 55));
         setPhotoIndex(targetIdx);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        await new Promise((r) => setTimeout(r, 180));
+        await new Promise((r) => setTimeout(r, 200));
         if (storyCardRef.current) {
           const dataUrl = await toJpeg(storyCardRef.current, {
             quality: 0.92,
@@ -324,7 +337,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       }
 
       setPhotoIndex(originalIndex);
-      setVideoStageLabel("Gerando vídeo HD com música (Stories/WhatsApp)...");
+      setVideoStageLabel("Finalizando vídeo HD com música...");
       setVideoProgress(80);
 
       const res = await fetch("/api/render-video", {
@@ -340,7 +353,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       const url = URL.createObjectURL(mp4Blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "nosso-2026-story.mp4";
+      a.download = "nosso-2026-video.mp4";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (err) {
@@ -354,10 +367,10 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   };
 
   return (
-    <div className={`relative min-h-screen overflow-hidden bg-gradient-to-b ${theme.bg} px-4 py-8 text-white`}>
+    <div className={`relative min-h-screen overflow-hidden bg-gradient-to-b ${theme.bg} px-4 py-6 text-white sm:py-8`}>
       <audio ref={audioRef} src={activeTrack.src} loop preload="auto" />
 
-      {/* Full-bleed Immersive Ambilight Backdrop blended with the active photo */}
+      {/* Full-bleed Immersive Ambilight Backdrop blended with active photo */}
       {page.photos[photoIndex] && (
         <img
           src={page.photos[photoIndex]}
@@ -365,59 +378,102 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           className="pointer-events-none fixed inset-0 h-full w-full scale-125 object-cover opacity-45 blur-3xl transition-all duration-1000"
         />
       )}
-      <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-black/55 via-black/40 to-black/80" />
+      <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
       <div className="pointer-events-none fixed inset-0">
         <AmbientHearts mode={page.mode} theme={page.theme} />
       </div>
 
-      {/* Decorated Side Polaroid Memory Frames on Desktop (zero empty void!) */}
+      {/* Gift Envelope Opening Screen (Unlocks Music Autoplay on Mobile!) */}
+      <AnimatePresence>
+        {!opened && (
+          <motion.div
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.04 }}
+            transition={{ duration: 0.45 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6 backdrop-blur-xl"
+          >
+            <div className="w-full max-w-sm rounded-[32px] border border-white/15 bg-white/10 p-8 text-center shadow-2xl backdrop-blur-md">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-300 shadow-lg shadow-rose-500/20">
+                <Gift className="h-8 w-8" />
+              </div>
+              <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.22em] text-rose-200/90">
+                Você recebeu uma surpresa
+              </p>
+              <h2 className="mt-2 font-serif text-3xl font-bold italic text-white">
+                {page.title}
+              </h2>
+              <p className="mt-2 text-xs text-white/75">
+                Aumente o som para viver esse momento com música.
+              </p>
+              <button
+                type="button"
+                onClick={handleOpenGift}
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-6 py-4 text-sm font-extrabold text-slate-950 shadow-xl transition hover:scale-[1.02] hover:bg-rose-50"
+              >
+                <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
+                Abrir minha surpresa
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Decorated Polaroid Memory Wall on Desktop Sides */}
       {page.photos.length > 0 && (
         <div className="pointer-events-none fixed inset-0 hidden items-center justify-between px-10 xl:px-20 lg:flex">
           <div className="space-y-8">
-            <div className="w-48 -rotate-6 overflow-hidden rounded-2xl border-4 border-white/85 bg-white p-2 pb-6 shadow-2xl opacity-85">
+            <motion.div
+              animate={{ y: [0, -8, 0] }}
+              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+              className="w-48 -rotate-6 overflow-hidden rounded-2xl bg-[#FCFAF7] p-2.5 pb-8 shadow-2xl"
+            >
+              <img src={page.photos[0]} alt="" className="aspect-[3/4] w-full rounded-xl object-cover" />
+              <p className="mt-2 text-center font-serif text-xs italic text-slate-700">{page.title}</p>
+            </motion.div>
+            <motion.div
+              animate={{ y: [0, 8, 0] }}
+              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+              className="ml-10 w-44 rotate-6 overflow-hidden rounded-2xl bg-[#FCFAF7] p-2.5 pb-8 shadow-2xl opacity-90"
+            >
               <img
-                src={page.photos[0]}
+                src={page.photos[1 % page.photos.length]}
                 alt=""
                 className="aspect-[3/4] w-full rounded-xl object-cover"
               />
-            </div>
-            {page.photos[1 % page.photos.length] && (
-              <div className="ml-10 w-44 rotate-6 overflow-hidden rounded-2xl border-4 border-white/85 bg-white p-2 pb-6 shadow-2xl opacity-75">
-                <img
-                  src={page.photos[1 % page.photos.length]}
-                  alt=""
-                  className="aspect-[3/4] w-full rounded-xl object-cover"
-                />
-              </div>
-            )}
+              <p className="mt-2 text-center font-serif text-xs italic text-slate-700">2026</p>
+            </motion.div>
           </div>
 
           <div className="space-y-8">
-            <div className="w-48 rotate-6 overflow-hidden rounded-2xl border-4 border-white/85 bg-white p-2 pb-6 shadow-2xl opacity-85">
+            <motion.div
+              animate={{ y: [0, 9, 0] }}
+              transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut" }}
+              className="w-48 rotate-6 overflow-hidden rounded-2xl bg-[#FCFAF7] p-2.5 pb-8 shadow-2xl"
+            >
               <img
-                src={page.photos[(page.photos.length > 1 ? 1 : 0)]}
+                src={page.photos[page.photos.length > 1 ? 1 : 0]}
                 alt=""
                 className="aspect-[3/4] w-full rounded-xl object-cover"
               />
-            </div>
-            <div className="-ml-8 w-44 -rotate-6 overflow-hidden rounded-2xl border-4 border-white/85 bg-white p-2 pb-6 shadow-2xl opacity-75">
-              <img
-                src={page.photos[0]}
-                alt=""
-                className="aspect-[3/4] w-full rounded-xl object-cover"
-              />
-            </div>
+              <p className="mt-2 text-center font-serif text-xs italic text-slate-700">Memórias</p>
+            </motion.div>
+            <motion.div
+              animate={{ y: [0, -7, 0] }}
+              transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+              className="-ml-8 w-44 -rotate-6 overflow-hidden rounded-2xl bg-[#FCFAF7] p-2.5 pb-8 shadow-2xl opacity-90"
+            >
+              <img src={page.photos[0]} alt="" className="aspect-[3/4] w-full rounded-xl object-cover" />
+              <p className="mt-2 text-center font-serif text-xs italic text-slate-700">Para sempre</p>
+            </motion.div>
           </div>
         </div>
       )}
 
-      {/* Ambient Glow */}
-      <div className={`pointer-events-none fixed left-1/2 top-1/4 h-96 w-96 -translate-x-1/2 rounded-full ${theme.glow} blur-3xl`} />
-
+      {/* Center Cinema & Memory Stage */}
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center">
         {/* Live Theme Switcher on /p/exemplo */}
         {isExemplo && (
-          <div className="mb-3 flex w-full items-center justify-between gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-md">
+          <div className="mb-3 flex w-full items-center justify-between gap-1.5 rounded-2xl border border-white/15 bg-black/30 p-1.5 backdrop-blur-md">
             {[
               { id: "casal" as const, label: "Amor ❤️" },
               { id: "amigos" as const, label: "Amizade 🥂" },
@@ -436,15 +492,21 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           </div>
         )}
 
-        {/* Clean Top Bar: Music + Paid-only Share/Download Button */}
+        {/* Clean Top Floating Bar: Music + Paid-only Share/Download Button */}
         <div className="mb-4 flex w-full items-center justify-between gap-2">
           <button
             type="button"
             onClick={toggleMusic}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20"
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/15"
           >
-            {musicPlaying ? <Volume2 className="h-4 w-4 text-[#25D366]" /> : <VolumeX className="h-4 w-4 text-white/70" />}
-            {musicPlaying ? "Música tocando" : "Tocar música"}
+            {musicPlaying ? (
+              <Volume2 className="h-4 w-4 text-[#25D366]" />
+            ) : (
+              <VolumeX className="h-4 w-4 text-white/75" />
+            )}
+            <span className="max-w-[125px] truncate">
+              {musicPlaying ? activeTrack.label : "Ouvir música"}
+            </span>
           </button>
 
           {page.paid ? (
@@ -469,12 +531,11 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           )}
         </div>
 
-        {/* Main 9:16 Interactive Story Card (also captured for HD MP4!) */}
+        {/* Main 9:16 Living Cinema Frame (Also captured directly for HD MP4!) */}
         <div
           ref={storyCardRef}
-          className="relative aspect-[9/16] w-full overflow-hidden rounded-[28px] bg-slate-950 shadow-2xl ring-1 ring-white/15"
+          className="relative aspect-[9/16] w-full overflow-hidden rounded-[32px] bg-slate-950 shadow-2xl ring-1 ring-white/20"
         >
-          {/* Active Photo with Smooth Cinema Ken Burns Motion & Crossfade (zero Story bars!) */}
           <AnimatePresence mode="sync">
             {page.photos[photoIndex] && (
               <motion.img
@@ -485,28 +546,21 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
                 animate={{ opacity: 1, scale: renderingVideo ? 1.0 : 1.09 }}
                 exit={{ opacity: 0 }}
                 transition={{
-                  opacity: { duration: 0.9, ease: "easeInOut" },
-                  scale: { duration: 4.5, ease: "linear" },
+                  opacity: { duration: 1.0, ease: "easeInOut" },
+                  scale: { duration: 4.8, ease: "linear" },
                 }}
                 className="absolute inset-0 h-full w-full object-cover"
               />
             )}
           </AnimatePresence>
 
-          {/* Editorial Gradient Overlay for sharp legibility */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/85" />
+          {/* Silky Cinema Vignette */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
 
-          {/* Smooth Floating Rose/Red Hearts (or Golden/Emerald Sparkles for Family/Friends) */}
+          {/* Floating Hearts/Sparkles inside the cinema stage */}
           {!renderingVideo && <AmbientHearts mode={page.mode} theme={page.theme} />}
 
-          {/* Top Title (clean centered editorial, zero badge clutter) */}
-          <div className="relative z-10 px-6 pt-8 text-center">
-            <h1 className="font-serif text-4xl font-bold italic leading-tight tracking-tight text-white drop-shadow-md">
-              {page.title}
-            </h1>
-          </div>
-
-          {/* Tap left/right photo hotspots */}
+          {/* Tap left/right to navigate memories */}
           <div className="absolute inset-0 z-10 flex">
             <button
               type="button"
@@ -524,45 +578,86 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
             />
           </div>
 
-          {/* Bottom Minimal Editorial Quote + Clean Counter (matching demo video — zero divider lines or footer clutter!) */}
-          <div className="absolute inset-x-0 bottom-0 z-10 space-y-2.5 px-6 pb-8 text-center">
+          {/* Clean Minimal 2-Line Editorial Typography (Zero bars, zero clutter!) */}
+          <div className="absolute inset-x-0 bottom-0 z-10 space-y-2.5 px-7 pb-9 text-center">
+            <h1 className="font-serif text-4xl font-bold italic leading-tight tracking-tight text-white drop-shadow-lg">
+              {page.title}
+            </h1>
             {page.message && (
-              <p className="font-serif text-lg italic leading-snug text-white drop-shadow">
+              <p className="text-sm font-medium leading-relaxed text-white/90 drop-shadow">
                 &quot;{page.message}&quot;
-              </p>
-            )}
-
-            {elapsed && (
-              <p className="text-xs font-semibold tracking-wide text-white/85 drop-shadow">
-                {elapsed.years > 0 ? `${elapsed.years}a ` : ""}
-                {elapsed.months}m {elapsed.days}d •{" "}
-                {String(elapsed.hours).padStart(2, "0")}h{" "}
-                {String(elapsed.minutes).padStart(2, "0")}m{" "}
-                {String(elapsed.seconds).padStart(2, "0")}s
               </p>
             )}
           </div>
         </div>
 
-        {/* Actions Below Card */}
-        {!page.paid ? (
-          <div className="mt-5 w-full rounded-3xl border border-white/15 bg-white/10 p-5 text-center backdrop-blur-md">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#25D366]/20 text-[#25D366]">
-              <Lock className="h-5 w-5" />
+        {/* Live Real-Time Digit Counter Card (Outside photo so photo stays 100% pure!) */}
+        {elapsed && (
+          <div className="mt-4 w-full rounded-3xl border border-white/15 bg-black/30 p-4 text-center backdrop-blur-md">
+            <p className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] ${theme.accent}`}>
+              <Heart className="h-3 w-3 animate-pulse fill-current" />
+              Juntos há
+            </p>
+            <div className="mt-2.5 grid grid-cols-6 gap-1.5">
+              {[
+                { v: elapsed.years, l: "Anos" },
+                { v: elapsed.months, l: "Meses" },
+                { v: elapsed.days, l: "Dias" },
+                { v: elapsed.hours, l: "Horas" },
+                { v: elapsed.minutes, l: "Min" },
+                { v: elapsed.seconds, l: "Seg" },
+              ].map((u) => (
+                <div key={u.l} className="rounded-xl border border-white/10 bg-white/10 py-2">
+                  <p className="text-base font-extrabold tabular-nums text-white">
+                    {String(u.v).padStart(2, "0")}
+                  </p>
+                  <p className="text-[9px] font-semibold uppercase text-white/65">{u.l}</p>
+                </div>
+              ))}
             </div>
-            <h2 className="mt-3 text-xl font-extrabold">
-              Gostou da prévia? Libere para enviar!
+          </div>
+        )}
+
+        {/* Mini Memory Strip (Tap any photo thumbnail!) */}
+        {page.photos.length > 1 && (
+          <div className="mt-3 flex w-full justify-center gap-2 overflow-x-auto py-1">
+            {page.photos.map((src, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setPhotoIndex(idx)}
+                className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                  idx === photoIndex
+                    ? "scale-105 border-white shadow-lg"
+                    : "border-white/25 opacity-60 hover:opacity-100"
+                }`}
+              >
+                <img src={src} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Paywall Card ONLY when unpaid */}
+        {!page.paid && (
+          <div className="mt-5 w-full rounded-3xl border border-white/15 bg-black/45 p-6 text-center shadow-2xl backdrop-blur-xl">
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${theme.chip}`}>
+              <Sparkles className="h-3 w-3" />
+              Prévia gratuita pronta
+            </span>
+            <h2 className="mt-3 font-serif text-2xl font-bold italic text-white">
+              Libere para enviar sua surpresa
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-white/80">
-              Libere agora o <strong>link permanente com QR Code</strong> pra mandar no WhatsApp +
-              baixe o <strong>vídeo HD com música</strong> pros Stories.
+              Receba o <strong>link permanente com abertura de presente + QR Code</strong> e baixe o{" "}
+              <strong>vídeo HD com música</strong> para postar nos Stories.
             </p>
 
-            <div className="mt-3 flex items-baseline justify-center gap-2">
-              <span className="text-xs text-white/50 line-through">
+            <div className="mt-3.5 flex items-baseline justify-center gap-2">
+              <span className="text-xs text-white/45 line-through">
                 {PRODUCT_ORIGINAL_PRICE_LABEL}
               </span>
-              <span className="text-3xl font-black text-[#25D366]">{priceLabel}</span>
+              <span className="text-4xl font-black text-[#25D366]">{priceLabel}</span>
             </div>
             <p className="text-[11px] text-white/65">Pix ou Cartão • Pagamento único • Libera na hora</p>
 
@@ -570,7 +665,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
               type="button"
               disabled={checkoutLoading}
               onClick={handleUnlockCheckout}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-[#20bd5a] disabled:opacity-60"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-4 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-[#20bd5a] disabled:opacity-60"
             >
               {checkoutLoading ? (
                 <>
@@ -590,7 +685,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
 
             <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-white/60">
               <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
-              Pagamento seguro via Stripe • Pix libera em segundos
+              Stripe Brasil • Pix libera em segundos
             </div>
 
             <div className="mt-3">
@@ -609,12 +704,12 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value)}
                     placeholder="Cupom"
-                    className="flex-1 rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-xs font-bold uppercase text-white placeholder:text-white/40 focus:outline-none"
+                    className="flex-1 rounded-xl border border-white/20 bg-black/40 px-3 py-2 text-xs font-bold uppercase text-white placeholder:text-white/40 focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={couponLoading}
-                    className="rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-slate-950"
+                    className="rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-slate-950"
                   >
                     {couponLoading ? "..." : "Aplicar"}
                   </button>
@@ -623,23 +718,24 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
               {couponError && <p className="mt-1 text-xs text-red-300">{couponError}</p>}
             </div>
           </div>
-        ) : null}
+        )}
 
-        {/* Discreet bottom link */}
-        <div className="mt-5 text-center">
+        {/* Discreet Viral Footer */}
+        <div className="mt-6 text-center">
           <a
             href="/"
-            className="text-xs font-semibold text-white/60 transition hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-4 py-1.5 text-[11px] font-semibold text-white/75 backdrop-blur-md transition hover:bg-white/15 hover:text-white"
           >
-            Crie a sua em nosso2026.timbas.app
+            <Music className="h-3 w-3 text-[#25D366]" />
+            Criar uma surpresa como esta
           </a>
         </div>
       </div>
 
-      {/* Paid-only Share & Download Modal (keeps the Surprise Page 100% clean!) */}
+      {/* Paid-only Share & Download Modal */}
       {page.paid && shareModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-sm rounded-3xl border border-white/15 bg-[#11131b] p-6 text-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="relative w-full max-w-sm rounded-3xl border border-white/15 bg-[#12141d] p-6 text-white shadow-2xl">
             <button
               type="button"
               onClick={() => setShareModalOpen(false)}
@@ -651,7 +747,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
 
             <h3 className="text-lg font-extrabold">Enviar &amp; Baixar</h3>
             <p className="mt-1 text-xs text-white/65">
-              Escolha como enviar a surpresa ou baixe o vídeo pros Stories.
+              Envie o link da surpresa ou baixe o vídeo HD com sua música escolhida.
             </p>
 
             <div className="mt-4 space-y-2.5">
@@ -669,7 +765,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
                 ) : (
                   <>
                     <Film className="h-4 w-4" />
-                    Baixar Vídeo HD com Música
+                    Baixar Vídeo HD ({activeTrack.label})
                   </>
                 )}
               </button>
@@ -688,7 +784,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
                 </button>
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(
-                    `Fiz uma surpresa pra você ❤️ Abre aqui: ${shareUrl}`
+                    `Fiz uma surpresa especial pra você ❤️ Abre com som: ${shareUrl}`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"

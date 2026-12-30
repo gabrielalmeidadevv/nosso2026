@@ -79,34 +79,18 @@ export async function POST(req: NextRequest) {
       args.push("-stream_loop", "-1", "-i", audioPath);
     }
 
-    // Filter complex: normalize every slide to 720x1280 30fps yuv420p, draw the Story progress bar at the top, then chain xfade transitions
+    // Filter complex: smooth 30fps Ken Burns motion on every slide (zero ugly Story bars!), then chain silky transitions
     const totalSlides = slidePaths.length;
-    const barMarginX = 24;
-    const barGap = 6;
-    const barY = 14;
-    const barH = 5;
-    const barW = Math.floor((720 - barMarginX * 2 - barGap * (totalSlides - 1)) / totalSlides);
-
     const filterParts: string[] = [];
     for (let i = 0; i < totalSlides; i++) {
-      // Draw all 12 background track segments + completed segments (0..i-1) + active segment i filling left-to-right!
-      const barFilters: string[] = [];
-      for (let s = 0; s < totalSlides; s++) {
-        const bx = barMarginX + s * (barW + barGap);
-        if (s < i) {
-          barFilters.push(`drawbox=x=${bx}:y=${barY}:w=${barW}:h=${barH}:color=white@0.95:t=fill`);
-        } else if (s === i) {
-          // Track + active bright segment
-          barFilters.push(`drawbox=x=${bx}:y=${barY}:w=${barW}:h=${barH}:color=white@0.30:t=fill`);
-          barFilters.push(`drawbox=x=${bx}:y=${barY}:w=${barW}:h=${barH}:color=0x25D366@1.0:t=fill`);
-        } else {
-          barFilters.push(`drawbox=x=${bx}:y=${barY}:w=${barW}:h=${barH}:color=white@0.28:t=fill`);
-        }
-      }
       const isLast = i === totalSlides - 1;
-      const frames = Math.round((isLast ? SLIDE_DUR + 0.4 : SLIDE_DUR + FADE_DUR) * 30);
+      const frames = Math.round((isLast ? SLIDE_DUR + 0.5 : SLIDE_DUR + FADE_DUR) * 30);
+      const zoomExpr =
+        i % 2 === 0
+          ? `min(zoom+0.0009,1.08)`
+          : `if(lte(on,1),1.08,max(1.0,zoom-0.0009))`;
       filterParts.push(
-        `[${i}:v]scale=840:1493:force_original_aspect_ratio=increase,crop=840:1493,zoompan=z='min(zoom+0.0012,1.08)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=720x1280:fps=30,format=yuv420p,setsar=1,${barFilters.join(",")}[v${i}]`
+        `[${i}:v]scale=840:1493:force_original_aspect_ratio=increase,crop=840:1493,zoompan=z='${zoomExpr}':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=720x1280:fps=30,format=yuv420p,setsar=1[v${i}]`
       );
     }
 
