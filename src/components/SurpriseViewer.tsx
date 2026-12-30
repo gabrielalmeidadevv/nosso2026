@@ -697,18 +697,14 @@ export function SurpriseViewer({
       return;
     }
 
-    let progressTimer: ReturnType<typeof setInterval> | null = null;
     try {
       setRenderingVideo(true);
       setVideoError(null);
-      setVideoProgress(10);
-      setVideoStageLabel(`Renderizando estilo ${activeMotionMeta.label}...`);
+      setVideoProgress(4);
+      setVideoStageLabel(`Preparando ${activeMotionMeta.label}...`);
 
-      progressTimer = setInterval(() => {
-        setVideoProgress((p) => (p < 92 ? p + 3 : p));
-      }, 1100);
-
-      const res = await fetch("/api/render-video", {
+      // Step 1: Start ephemeral job (<100ms, never hits Cloudflare 524 timeout!)
+      const startRes = await fetch("/api/render-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -717,14 +713,50 @@ export function SurpriseViewer({
           override: isExemplo || isLocalOnly ? page : undefined,
         }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Não foi possível gerar o vídeo agora.");
+      const startData = await startRes.json().catch(() => ({}));
+      if (!startRes.ok || !startData.jobId) {
+        throw new Error(startData.error || "Não foi possível iniciar a geração do vídeo.");
       }
 
-      setVideoProgress(98);
-      const mp4Blob = await res.blob();
+      const jobId = startData.jobId as string;
 
+      // Step 2: Poll real live progress every 1.8s until ready
+      for (let attempt = 0; attempt < 120; attempt++) {
+        await new Promise((r) => setTimeout(r, 1800));
+        const pollRes = await fetch(`/api/render-video?jobId=${encodeURIComponent(jobId)}`, {
+          cache: "no-store",
+        });
+        const pollData = await pollRes.json().catch(() => ({}));
+        if (!pollRes.ok || pollData.status === "error") {
+          throw new Error(pollData.error || "Erro durante a renderização do vídeo.");
+        }
+        if (typeof pollData.progress === "number") {
+          setVideoProgress(pollData.progress);
+        }
+        if (pollData.status === "queued") {
+          setVideoStageLabel("Na fila de renderização...");
+        } else if (pollData.status === "rendering") {
+          setVideoStageLabel(`Renderizando ${activeMotionMeta.label}...`);
+        } else if (pollData.status === "ready") {
+          break;
+        }
+        if (attempt === 119) {
+          throw new Error("A renderização demorou mais que o esperado. Tente novamente.");
+        }
+      }
+
+      // Step 3: Download final MP4 (server immediately wipes temp file after sending!)
+      setVideoStageLabel("Baixando vídeo HD...");
+      setVideoProgress(99);
+      const dlRes = await fetch(
+        `/api/render-video?jobId=${encodeURIComponent(jobId)}&download=1`,
+        { cache: "no-store" }
+      );
+      if (!dlRes.ok) {
+        throw new Error("Não foi possível baixar o vídeo gerado.");
+      }
+
+      const mp4Blob = await dlRes.blob();
       const videoKey = `${page.id}-${page.motionStyle || "editorial"}-${page.motionSeed || 2026}`;
       await saveRenderedVideoBlob(videoKey, mp4Blob);
       setCachedVideoBlob(mp4Blob);
@@ -734,7 +766,6 @@ export function SurpriseViewer({
     } catch (err) {
       setVideoError(err instanceof Error ? err.message : "Erro ao gerar vídeo.");
     } finally {
-      if (progressTimer) clearInterval(progressTimer);
       setRenderingVideo(false);
       setVideoStageLabel("");
       setVideoProgress(0);

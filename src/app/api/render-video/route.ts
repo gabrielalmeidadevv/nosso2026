@@ -9,22 +9,106 @@ import { getMusicTrack } from "@/lib/music-tracks";
 import { verifyUnlockToken } from "@/lib/unlock-token";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
-// Serialize renders so Chromium memory never spikes on VPS
+interface RenderJob {
+  id: string;
+  status: "queued" | "rendering" | "ready" | "error";
+  progress: number;
+  error?: string;
+  workDir?: string;
+  outputPath?: string;
+  createdAt: number;
+}
+
+// Ephemeral in-memory job registry (auto-wiped immediately after download or 5 min TTL)
+const jobs = new Map<string, RenderJob>();
 let renderQueue: Promise<unknown> = Promise.resolve();
 
-function enqueueRender<T>(fn: () => Promise<T>): Promise<T> {
+function cleanupJob(jobId: string) {
+  const job = jobs.get(jobId);
+  if (!job) return;
+  jobs.delete(jobId);
+  if (job.workDir) {
+    fs.rm(job.workDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+function sweepExpiredJobs() {
+  const now = Date.now();
+  for (const [id, job] of jobs.entries()) {
+    if (now - job.createdAt > 5 * 60 * 1000) {
+      cleanupJob(id);
+    }
+  }
+}
+
+function enqueueRender(fn: () => Promise<void>) {
   const next = renderQueue.then(fn, fn);
   renderQueue = next.then(
     () => undefined,
     () => undefined
   );
-  return next;
 }
 
+// GET /api/render-video?jobId=xxx -> returns real progress JSON
+// GET /api/render-video?jobId=xxx&download=1 -> streams MP4 and immediately deletes temp file!
+export async function GET(req: NextRequest) {
+  sweepExpiredJobs();
+  const jobId = (req.nextUrl.searchParams.get("jobId") || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  const download = req.nextUrl.searchParams.get("download") === "1";
+
+  const job = jobs.get(jobId);
+  if (!job) {
+    return NextResponse.json(
+      { status: "error", error: "Renderização expirada. Clique para gerar novamente." },
+      { status: 404 }
+    );
+  }
+
+  if (download) {
+    if (job.status !== "ready" || !job.outputPath) {
+      return NextResponse.json(
+        { status: job.status, progress: job.progress, error: job.error || "Vídeo ainda em preparo." },
+        { status: 409 }
+      );
+    }
+    try {
+      const mp4Buffer = await fs.readFile(job.outputPath);
+      // Zero-storage guarantee: delete temp folder immediately after reading into response!
+      cleanupJob(jobId);
+      return new NextResponse(new Uint8Array(mp4Buffer), {
+        status: 200,
+        headers: {
+          "Content-Type": "video/mp4",
+          "Content-Disposition": 'attachment; filename="nosso-2026-motion.mp4"',
+          "Cache-Control": "no-store",
+        },
+      });
+    } catch {
+      cleanupJob(jobId);
+      return NextResponse.json(
+        { status: "error", error: "Não foi possível ler o arquivo gerado." },
+        { status: 500 }
+      );
+    }
+  }
+
+  return NextResponse.json(
+    {
+      jobId: job.id,
+      status: job.status,
+      progress: job.progress,
+      error: job.error,
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
+
+// POST /api/render-video -> starts ephemeral background job immediately (returns in <50ms, immune to Cloudflare 524!)
 export async function POST(req: NextRequest) {
   try {
+    sweepExpiredJobs();
     const body = (await req.json().catch(() => ({}))) as {
       pageId?: string;
       unlockToken?: string;
@@ -65,7 +149,6 @@ export async function POST(req: NextRequest) {
         createdAt: "2026-12-30T12:00:00.000Z",
       };
     } else if (body.override && verifyUnlockToken(body.unlockToken, pageId)) {
-      // ZERO-STORAGE MODE: Photos come ephemerally from the user's browser, never saved to server disk!
       authorized = true;
       page = {
         id: pageId,
@@ -122,22 +205,33 @@ export async function POST(req: NextRequest) {
       photos: page.photos.slice(0, 8),
     };
 
-    // Ephemeral render: written only to /tmp, streamed straight back to browser, and wiped in finally!
-    const mp4Buffer = await enqueueRender(async () => {
-      const workDir = path.join(os.tmpdir(), `nosso2026-motion-${crypto.randomUUID()}`);
-      await fs.mkdir(workDir, { recursive: true });
-      await fs.mkdir("/tmp/chromium-config", { recursive: true }).catch(() => {});
-      await fs.mkdir("/tmp/chromium-cache", { recursive: true }).catch(() => {});
-      const outputLocation = path.join(workDir, "nosso-2026-motion.mp4");
+    const jobId = crypto.randomBytes(8).toString("hex");
+    const job: RenderJob = {
+      id: jobId,
+      status: "queued",
+      progress: 4,
+      createdAt: Date.now(),
+    };
+    jobs.set(jobId, job);
 
-      const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || null;
-      const chromiumOptions = {
-        disableWebSecurity: true,
-        ignoreCertificateErrors: true,
-        gl: "swangle" as const,
-      };
+    enqueueRender(async () => {
+      const workDir = path.join(os.tmpdir(), `nosso2026-motion-${jobId}`);
+      job.workDir = workDir;
+      job.status = "rendering";
+      job.progress = 8;
 
       try {
+        await fs.mkdir(workDir, { recursive: true });
+        await fs.mkdir("/tmp/chromium-config", { recursive: true }).catch(() => {});
+        await fs.mkdir("/tmp/chromium-cache", { recursive: true }).catch(() => {});
+        const outputLocation = path.join(workDir, "nosso-2026-motion.mp4");
+        const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || null;
+        const chromiumOptions = {
+          disableWebSecurity: true,
+          ignoreCertificateErrors: true,
+          gl: "swangle" as const,
+        };
+
         const composition = await selectComposition({
           serveUrl: bundleDir,
           id: "CustomerMotionReel",
@@ -147,37 +241,47 @@ export async function POST(req: NextRequest) {
           chromiumOptions,
         });
 
+        job.progress = 12;
+
         await renderMedia({
           composition,
           serveUrl: bundleDir,
           codec: "h264",
           pixelFormat: "yuv420p",
+          imageFormat: "jpeg",
+          jpegQuality: 86,
+          x264Preset: "veryfast",
+          crf: 24,
           outputLocation,
           inputProps,
-          concurrency: 1,
+          concurrency: Math.min(2, Math.max(1, os.cpus().length)),
           browserExecutable,
-          timeoutInMilliseconds: 90000,
+          timeoutInMilliseconds: 120000,
           chromiumOptions,
+          onProgress: ({ progress }) => {
+            job.progress = Math.max(12, Math.min(98, Math.round(12 + progress * 86)));
+          },
         });
 
-        return await fs.readFile(outputLocation);
-      } finally {
+        job.outputPath = outputLocation;
+        job.progress = 100;
+        job.status = "ready";
+      } catch (err) {
+        console.error("Remotion render-video job error:", err);
+        job.status = "error";
+        job.error = "Não foi possível renderizar o vídeo agora. Tente novamente.";
         await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
       }
     });
 
-    return new NextResponse(new Uint8Array(mp4Buffer), {
-      status: 200,
-      headers: {
-        "Content-Type": "video/mp4",
-        "Content-Disposition": 'attachment; filename="nosso-2026-motion.mp4"',
-        "Cache-Control": "no-store",
-      },
-    });
-  } catch (err) {
-    console.error("Remotion render-video error:", err);
     return NextResponse.json(
-      { error: "Não foi possível renderizar o vídeo Motion Design agora. Tente novamente em instantes." },
+      { jobId, status: job.status, progress: job.progress },
+      { status: 202, headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    console.error("Remotion render-video start error:", err);
+    return NextResponse.json(
+      { error: "Erro ao iniciar renderização do vídeo." },
       { status: 500 }
     );
   }

@@ -295,9 +295,12 @@ const OpenerVelvet: React.FC<CustomerMotionProps> = ({ theme, title, subtitle, p
 
   return (
     <AbsoluteFill style={{ backgroundColor: pal.dark, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: fadeOut }}>
-      <Img
-        src={pickPhoto(photos, 0)}
-        style={{ position: "absolute", inset: -40, width: "115%", height: "115%", objectFit: "cover", filter: "blur(45px) brightness(0.32)", transform: `scale(${interpolate(frame, [0, 74], [1.12, 1.0])})` }}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: `radial-gradient(circle at 50% 45%, ${pal.accent}42 0%, ${pal.dark} 68%, ${pal.deep} 100%)`,
+        }}
       />
       {/* Rotating geometric crest */}
       <div
@@ -358,7 +361,7 @@ const ScenePolaroids: React.FC<CustomerMotionProps> = ({ photos, theme, title, m
 
   return (
     <AbsoluteFill style={{ backgroundColor: pal.dark, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
-      <div style={{ position: "absolute", width: 640, height: 640, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}48 0%, transparent 70%)`, filter: "blur(55px)" }} />
+      <div style={{ position: "absolute", width: 720, height: 720, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}48 0%, transparent 66%)` }} />
 
       <div style={{ position: "absolute", top: 88, textAlign: "center", zIndex: 20, width: "100%", padding: "0 40px" }}>
         <MaskedLine delay={2} style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 19, letterSpacing: "0.22em", color: pal.soft }}>
@@ -494,7 +497,7 @@ const SceneBeatStack: React.FC<CustomerMotionProps> = ({ photos, theme, motionSe
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#FCFAF7", justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
-      <div style={{ position: "absolute", width: 780, height: 780, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}32 0%, transparent 68%)`, filter: "blur(60px)", transform: `scale(${1 + Math.sin(frame * 0.12) * 0.08})` }} />
+      <div style={{ position: "absolute", width: 820, height: 820, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}2E 0%, transparent 66%)`, transform: `scale(${1 + Math.sin(frame * 0.12) * 0.08})` }} />
 
       <div style={{ position: "absolute", top: 76, textAlign: "center", zIndex: 10 }}>
         <div style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 17, letterSpacing: "0.24em", color: pal.accent }}>NOSSOS DESTAQUES</div>
@@ -611,7 +614,7 @@ const SceneOrbitalRing: React.FC<CustomerMotionProps> = ({ photos, theme, title,
 
   return (
     <AbsoluteFill style={{ backgroundColor: pal.deep, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
-      <div style={{ position: "absolute", width: 680, height: 680, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}42 0%, transparent 68%)`, filter: "blur(65px)" }} />
+      <div style={{ position: "absolute", width: 760, height: 760, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}42 0%, transparent 66%)` }} />
 
       <div style={{ position: "absolute", top: 94, textAlign: "center", zIndex: 5 }}>
         <MaskedLine delay={3} style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 18, letterSpacing: "0.24em", color: pal.soft }}>
@@ -733,7 +736,7 @@ const ScenePhoneShowcase: React.FC<CustomerMotionProps> = ({
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#090A10", justifyContent: "center", alignItems: "center", overflow: "hidden" }}>
-      <Img src={hero1} style={{ position: "absolute", inset: -40, width: "115%", height: "115%", objectFit: "cover", filter: "blur(55px) brightness(0.4)" }} />
+      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at 50% 45%, ${pal.accent}38 0%, #090A10 72%)` }} />
 
       <div style={{ perspective: 1100, zIndex: 15 }}>
         <div
@@ -833,7 +836,7 @@ const FinaleRoll: React.FC<CustomerMotionProps & { darkMode: boolean }> = ({ tit
   return (
     <AbsoluteFill style={{ backgroundColor: bg, justifyContent: "center", alignItems: "center", padding: 52, overflow: "hidden" }}>
       {darkMode && (
-        <div style={{ position: "absolute", width: 650, height: 650, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}42 0%, transparent 70%)`, filter: "blur(65px)" }} />
+        <div style={{ position: "absolute", width: 740, height: 740, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}42 0%, transparent 68%)` }} />
       )}
 
       {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg, i) => {
