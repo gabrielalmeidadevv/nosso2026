@@ -499,13 +499,9 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           {/* Smooth Floating Rose/Red Hearts (or Golden/Emerald Sparkles for Family/Friends) */}
           {!renderingVideo && <AmbientHearts mode={page.mode} theme={page.theme} />}
 
-          {/* Top Title */}
-          <div className="relative z-10 px-6 pt-6">
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold ${theme.pill}`}>
-              <Heart className="h-3 w-3 fill-current" />
-              {page.subtitle || "Nosso 2026"}
-            </span>
-            <h1 className="mt-2.5 font-serif text-4xl font-bold italic leading-tight tracking-tight text-white drop-shadow-md">
+          {/* Top Title (clean centered editorial, zero badge clutter) */}
+          <div className="relative z-10 px-6 pt-8 text-center">
+            <h1 className="font-serif text-4xl font-bold italic leading-tight tracking-tight text-white drop-shadow-md">
               {page.title}
             </h1>
           </div>
@@ -528,8 +524,8 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
             />
           </div>
 
-          {/* Bottom Editorial Message + Minimalist Live Counter (no chunky boxes!) */}
-          <div className="absolute inset-x-0 bottom-0 z-10 space-y-3 p-6">
+          {/* Bottom Minimal Editorial Quote + Clean Counter (matching demo video — zero divider lines or footer clutter!) */}
+          <div className="absolute inset-x-0 bottom-0 z-10 space-y-2.5 px-6 pb-8 text-center">
             {page.message && (
               <p className="font-serif text-lg italic leading-snug text-white drop-shadow">
                 &quot;{page.message}&quot;
@@ -537,30 +533,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
             )}
 
             {elapsed && (
-              <div className="border-t border-white/25 pt-3">
-                <p className={`text-[10px] font-extrabold uppercase tracking-[0.18em] ${theme.accent}`}>
-                  Tempo juntos em tempo real
-                </p>
-                <p className="mt-0.5 text-sm font-extrabold tracking-tight text-white">
-                  {elapsed.years > 0 ? `${elapsed.years}a ` : ""}
-                  {elapsed.months}m {elapsed.days}d •{" "}
-                  {String(elapsed.hours).padStart(2, "0")}h{" "}
-                  {String(elapsed.minutes).padStart(2, "0")}m{" "}
-                  {String(elapsed.seconds).padStart(2, "0")}s
-                </p>
-              </div>
+              <p className="text-xs font-semibold tracking-wide text-white/85 drop-shadow">
+                {elapsed.years > 0 ? `${elapsed.years}a ` : ""}
+                {elapsed.months}m {elapsed.days}d •{" "}
+                {String(elapsed.hours).padStart(2, "0")}h{" "}
+                {String(elapsed.minutes).padStart(2, "0")}m{" "}
+                {String(elapsed.seconds).padStart(2, "0")}s
+              </p>
             )}
-
-            <div className="flex items-center justify-between pt-1 text-[10px] font-bold uppercase tracking-widest text-white/75">
-              <span>Nosso 2026</span>
-              {!page.paid ? (
-                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-black text-slate-950">
-                  PRÉVIA
-                </span>
-              ) : (
-                <span>nosso2026.timbas.app</span>
-              )}
-            </div>
           </div>
         </div>
 
