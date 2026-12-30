@@ -15,7 +15,22 @@ export default async function SurprisePageRoute({
   const { id } = await params;
   const query = await searchParams;
 
-  let page = await getSurprisePage(id);
+  let page =
+    id === "exemplo"
+      ? {
+          id: "exemplo",
+          mode: "casal" as const,
+          theme: "romance" as const,
+          title: "Gabriel & Carol",
+          subtitle: "Nosso 2026",
+          startDate: "2024-08-12",
+          message: "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
+          photos: ["/demo-couple.jpg", "/demo-friends.jpg"],
+          musicId: "tropical",
+          paid: true,
+          createdAt: "2026-12-30T12:00:00.000Z",
+        }
+      : await getSurprisePage(id);
   let justUnlocked = false;
 
   if (page && !page.paid && query.unlocked === "1" && query.session_id) {

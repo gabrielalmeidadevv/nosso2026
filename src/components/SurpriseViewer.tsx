@@ -23,6 +23,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { SurprisePageData, SurpriseTheme } from "@/lib/surprise-store";
+import { AmbientHearts } from "@/components/AmbientHearts";
 import { formatPriceBRL, PRODUCT_ORIGINAL_PRICE_LABEL, PRODUCT_PRICE_CENTS } from "@/lib/stripe";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 
@@ -343,6 +344,9 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
 
           {/* Editorial Gradient Overlay for sharp legibility */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/85" />
+
+          {/* Smooth Floating Rose/Red Hearts (or Golden Bokeh for Family/Friends) */}
+          {!renderingVideo && <AmbientHearts mode={page.mode} />}
 
           {/* Story Progress Dots */}
           <div className="relative z-10 flex gap-1 px-5 pt-4">

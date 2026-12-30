@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { compressImageFile } from "@/lib/compress-photo";
 import { SurpriseMode, SurpriseTheme } from "@/lib/surprise-store";
+import { AmbientHearts } from "@/components/AmbientHearts";
 import { formatPriceBRL, PRODUCT_PRICE_CENTS } from "@/lib/stripe";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 
@@ -418,6 +419,7 @@ export function Nosso2026Creator() {
                       className="absolute inset-0 h-full w-full object-cover"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/85" />
+                    <AmbientHearts mode={mode} />
 
                     <div className="relative z-10">
                       <div className="mb-3 flex gap-1">
