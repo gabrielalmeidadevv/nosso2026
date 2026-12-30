@@ -3,12 +3,13 @@
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
 }
 
 html,
 body {
-  background-color: #f8faf9;
-  color: #111827;
+  background-color: #FAF9F6;
+  color: #0f172a;
   overflow-x: hidden;
 }
 

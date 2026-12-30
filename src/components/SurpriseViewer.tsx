@@ -369,7 +369,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
               <Heart className="h-3 w-3 fill-current" />
               {page.subtitle || "Nosso 2026"}
             </span>
-            <h1 className="mt-2.5 text-3xl font-extrabold leading-tight tracking-tight text-white drop-shadow-md">
+            <h1 className="mt-2.5 font-serif text-4xl font-bold italic leading-tight tracking-tight text-white drop-shadow-md">
               {page.title}
             </h1>
           </div>
@@ -395,7 +395,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           {/* Bottom Editorial Message + Minimalist Live Counter (no chunky boxes!) */}
           <div className="absolute inset-x-0 bottom-0 z-10 space-y-3 p-6">
             {page.message && (
-              <p className="text-base font-semibold leading-snug text-white drop-shadow">
+              <p className="font-serif text-lg italic leading-snug text-white drop-shadow">
                 &quot;{page.message}&quot;
               </p>
             )}
