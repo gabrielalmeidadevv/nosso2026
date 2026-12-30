@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { markSurprisePagePaid } from "@/lib/surprise-store";
+import { signUnlockToken } from "@/lib/unlock-token";
 
 const DEFAULT_COUPONS = ["NOSSOVIP2026", "RETROVIP2026"];
 
@@ -16,10 +17,12 @@ export async function POST(req: NextRequest) {
     const allowed = new Set([...DEFAULT_COUPONS, ...envCoupons]);
 
     if (normalized && allowed.has(normalized)) {
-      if (body.pageId) {
-        await markSurprisePagePaid(body.pageId);
+      const pageId = (body.pageId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+      if (pageId && !pageId.startsWith("local_")) {
+        await markSurprisePagePaid(pageId).catch(() => {});
       }
-      return NextResponse.json({ valid: true });
+      const unlockToken = pageId ? signUnlockToken(pageId) : undefined;
+      return NextResponse.json({ valid: true, unlockToken });
     }
 
     return NextResponse.json(

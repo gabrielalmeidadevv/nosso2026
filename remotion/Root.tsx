@@ -20,6 +20,8 @@ export const RemotionRoot: React.FC = () => {
         startDate: "2024-08-12",
         musicFilename: "romance-piano.mp3",
         musicLabel: "Piano Romântico",
+        motionStyle: "editorial",
+        motionSeed: 2026,
         photos: [
           "/demo-couple.jpg",
           "/demo-sunset.jpg",

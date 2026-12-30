@@ -21,15 +21,22 @@ import {
   Play,
   QrCode,
   ShieldCheck,
+  Shuffle,
   Sparkles,
   Trash2,
   Volume2,
   VolumeX,
   Zap,
 } from "lucide-react";
-import { CustomerMotionReel } from "../../remotion/CustomerMotionReel";
+import {
+  CustomerMotionReel,
+  MOTION_STYLES,
+  MotionStyleId,
+  pickRandomMotion,
+} from "../../remotion/CustomerMotionReel";
 import { compressImageFile } from "@/lib/compress-photo";
 import { SurpriseMode, SurpriseTheme } from "@/lib/surprise-store";
+import { generateLocalPageId, saveLocalPage } from "@/lib/local-vault";
 import { getMusicTrack, MUSIC_TRACKS } from "@/lib/music-tracks";
 import {
   formatPriceBRL,
@@ -144,12 +151,16 @@ export function Nosso2026Creator() {
 
   const [mounted, setMounted] = useState(false);
   const [heroPreset, setHeroPreset] = useState<HeroPresetKey>("casal");
+  const [heroMotionStyle, setHeroMotionStyle] = useState<MotionStyleId>("editorial");
+  const [heroMotionSeed, setHeroMotionSeed] = useState<number>(2026);
   const [heroAudioOn, setHeroAudioOn] = useState(false);
 
-  // Builder state
+  // Builder state (randomized motion style automatically!)
   const [mode, setMode] = useState<SurpriseMode>("casal");
   const [theme, setTheme] = useState<SurpriseTheme>("romance");
   const [musicId, setMusicId] = useState<string>("romance");
+  const [motionStyle, setMotionStyle] = useState<MotionStyleId>("wrapped");
+  const [motionSeed, setMotionSeed] = useState<number>(4026);
   const [playingPreviewMusic, setPlayingPreviewMusic] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -161,7 +172,27 @@ export function Nosso2026Creator() {
 
   useEffect(() => {
     setMounted(true);
+    const rnd = pickRandomMotion();
+    setMotionStyle(rnd.motionStyle);
+    setMotionSeed(rnd.motionSeed);
   }, []);
+
+  const handleShuffleHeroMotion = () => {
+    const next = pickRandomMotion(heroMotionStyle);
+    setHeroMotionStyle(next.motionStyle);
+    setHeroMotionSeed(next.motionSeed);
+  };
+
+  const handleShuffleBuilderMotion = () => {
+    const next = pickRandomMotion(motionStyle);
+    setMotionStyle(next.motionStyle);
+    setMotionSeed(next.motionSeed);
+  };
+
+  const activeMotionMeta =
+    MOTION_STYLES.find((s) => s.id === motionStyle) || MOTION_STYLES[0];
+  const heroMotionMeta =
+    MOTION_STYLES.find((s) => s.id === heroMotionStyle) || MOTION_STYLES[0];
 
   const priceLabel = formatPriceBRL(PRODUCT_PRICE_CENTS);
   const activeMode = MODES.find((m) => m.id === mode) || MODES[0];
@@ -248,25 +279,24 @@ export function Nosso2026Creator() {
 
     setSaving(true);
     try {
-      const res = await fetch("/api/pages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode,
-          theme,
-          title: title.trim(),
-          subtitle: activeMode.defaultSub,
-          startDate,
-          message: message.trim(),
-          photos,
-          musicId,
-        }),
+      // ZERO-STORAGE PRIVACY: Save 100% locally inside the user's own browser (IndexedDB).
+      // Nothing is uploaded or stored on our server during creation or preview!
+      const localId = generateLocalPageId();
+      await saveLocalPage({
+        id: localId,
+        mode,
+        theme,
+        title: title.trim(),
+        subtitle: activeMode.defaultSub,
+        startDate,
+        message: message.trim(),
+        photos,
+        musicId,
+        motionStyle,
+        motionSeed,
+        paid: false,
+        createdAt: new Date().toISOString(),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Erro ao criar sua prévia.");
-        return;
-      }
 
       trackMetaEvent("ViewContent", {
         content_name: title.trim(),
@@ -275,9 +305,9 @@ export function Nosso2026Creator() {
         currency: "BRL",
       });
 
-      router.push(`/p/${data.id}`);
+      router.push(`/p/${localId}`);
     } catch {
-      setError("Erro de conexão. Tente novamente.");
+      setError("Não foi possível montar sua prévia no navegador. Tente novamente.");
     } finally {
       setSaving(false);
     }
@@ -468,19 +498,26 @@ export function Nosso2026Creator() {
                 </button>
 
                 {/* Floating Callout Pill Bottom-Right */}
-                <div className="pointer-events-none absolute -right-2 bottom-8 z-20 hidden rounded-2xl border border-white/15 bg-black/80 px-3.5 py-2 text-left shadow-2xl backdrop-blur-md sm:-right-6 sm:block">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#25D366]">
-                    Motion Design 2D
-                  </p>
-                  <p className="text-xs font-bold text-white">6 cenas • até 8 fotos</p>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleShuffleHeroMotion}
+                  className="absolute -right-2 bottom-8 z-20 inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-black/85 px-3.5 py-2 text-left shadow-2xl backdrop-blur-md transition hover:scale-[1.03] hover:border-rose-400/50 sm:-right-6"
+                >
+                  <Shuffle className="h-4 w-4 text-[#25D366]" />
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#25D366]">
+                      Trocar estilo ({heroMotionMeta.label})
+                    </p>
+                    <p className="text-[11px] font-bold text-white">5 modelos • 10 animações</p>
+                  </div>
+                </button>
 
                 {/* Titanium iPhone Frame with LIVE Remotion Player */}
                 <div className="overflow-hidden rounded-[42px] border-[9px] border-[#1F2430] bg-slate-950 shadow-[0_30px_90px_rgba(244,63,94,0.22)] ring-1 ring-white/15">
                   <div className="aspect-[9/16] w-full">
                     {mounted ? (
                       <Player
-                        key={`hero-${heroPreset}`}
+                        key={`hero-${heroPreset}-${heroMotionStyle}-${heroMotionSeed}`}
                         component={CustomerMotionReel}
                         inputProps={{
                           mode: currentHero.mode,
@@ -491,6 +528,8 @@ export function Nosso2026Creator() {
                           startDate: currentHero.startDate,
                           musicFilename: heroTrack.filename,
                           musicLabel: heroTrack.label,
+                          motionStyle: heroMotionStyle,
+                          motionSeed: heroMotionSeed,
                           photos: currentHero.photos,
                           disableInternalAudio: true,
                         }}
@@ -836,6 +875,45 @@ export function Nosso2026Creator() {
                 </div>
               </div>
 
+              {/* Step 6.5: Randomized Motion Design Style Picker */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                    7. Estilo de animação (sorteado automático)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleShuffleBuilderMotion}
+                    className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-extrabold text-rose-600 transition hover:bg-rose-100"
+                  >
+                    <Shuffle className="h-3 w-3" />
+                    Sortear outro estilo
+                  </button>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {MOTION_STYLES.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => {
+                        setMotionStyle(st.id);
+                        setMotionSeed(Math.floor(Math.random() * 8999) + 1000);
+                      }}
+                      className={`rounded-xl border px-3 py-2 text-[11px] font-extrabold transition ${
+                        motionStyle === st.id
+                          ? "border-slate-900 bg-slate-900 text-white"
+                          : "border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100"
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Cada geração sorteia combinações únicas ({activeMotionMeta.desc}).
+                </p>
+              </div>
+
               {error && (
                 <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-700">
                   {error}
@@ -850,7 +928,7 @@ export function Nosso2026Creator() {
                 {saving ? (
                   <>
                     <Loader2 className="h-5 w-5 animate-spin" />
-                    Gerando sua página surpresa...
+                    Montando no seu navegador...
                   </>
                 ) : (
                   <>
@@ -863,12 +941,10 @@ export function Nosso2026Creator() {
               <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-500">
                 <span className="inline-flex items-center gap-1">
                   <Lock className="h-3 w-3 text-emerald-600" />
-                  Stripe Brasil
+                  Suas fotos ficam no seu navegador (nada guardado no servidor)
                 </span>
                 <span>•</span>
-                <span>Prévia 100% grátis</span>
-                <span>•</span>
-                <span>Só {priceLabel} no Pix para liberar link + vídeo HD</span>
+                <span>Só {priceLabel} no Pix para baixar em HD</span>
               </div>
             </form>
 
@@ -878,18 +954,23 @@ export function Nosso2026Creator() {
                 <div className="mb-2.5 flex items-center justify-between px-1">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-slate-600">
                     <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                    {photos.length > 0 ? "Seu Motion Design ao vivo" : "Prévia interativa"}
+                    {activeMotionMeta.label}
                   </span>
-                  <span className="rounded-full bg-stone-200/80 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-                    6 cenas • 18s
-                  </span>
+                  <button
+                    type="button"
+                    onClick={handleShuffleBuilderMotion}
+                    className="inline-flex items-center gap-1 rounded-full bg-stone-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-800 hover:bg-stone-300"
+                  >
+                    <Shuffle className="h-3 w-3" />
+                    Sortear
+                  </button>
                 </div>
 
                 <div className="overflow-hidden rounded-[40px] border-[8px] border-slate-900 bg-slate-950 shadow-2xl shadow-slate-900/20">
                   <div className="aspect-[9/16] w-full">
                     {mounted ? (
                       <Player
-                        key={`builder-${theme}-${mode}-${photos.length}`}
+                        key={`builder-${theme}-${mode}-${motionStyle}-${motionSeed}-${photos.length}`}
                         component={CustomerMotionReel}
                         inputProps={{
                           mode,
@@ -902,6 +983,8 @@ export function Nosso2026Creator() {
                           startDate: startDate || "2024-08-12",
                           musicFilename: activeTrack.filename,
                           musicLabel: activeTrack.label,
+                          motionStyle,
+                          motionSeed,
                           photos: builderPhotos,
                           disableInternalAudio: true,
                         }}

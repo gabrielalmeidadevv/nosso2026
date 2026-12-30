@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSurprisePage, markSurprisePagePaid } from "@/lib/surprise-store";
 import { getStripeClient } from "@/lib/stripe";
+import { signUnlockToken } from "@/lib/unlock-token";
 import { SurpriseViewer } from "@/components/SurpriseViewer";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,33 @@ export default async function SurprisePageRoute({
 }) {
   const { id } = await params;
   const query = await searchParams;
+
+  // 100% Zero-Storage Client-Side Vault Page! Never saved on our server!
+  if (id.startsWith("local_")) {
+    let verifiedToken: string | undefined;
+    let justUnlocked = false;
+
+    if (query.unlocked === "1" && query.session_id) {
+      try {
+        const stripe = getStripeClient();
+        const session = await stripe.checkout.sessions.retrieve(query.session_id);
+        if (session.payment_status === "paid") {
+          verifiedToken = signUnlockToken(id);
+          justUnlocked = true;
+        }
+      } catch (err) {
+        console.error("Verify Stripe session for local page error:", err);
+      }
+    }
+
+    return (
+      <SurpriseViewer
+        localPageId={id}
+        initialUnlockToken={verifiedToken}
+        justUnlocked={justUnlocked}
+      />
+    );
+  }
 
   let page =
     id === "exemplo"
@@ -34,11 +62,14 @@ export default async function SurprisePageRoute({
             "/demo-fireworks.jpg",
           ],
           musicId: "romance",
+          motionStyle: "editorial" as const,
+          motionSeed: 2026,
           paid: true,
           createdAt: "2026-12-30T12:00:00.000Z",
         }
       : await getSurprisePage(id);
   let justUnlocked = false;
+  let verifiedToken: string | undefined;
 
   if (page && !page.paid && query.unlocked === "1" && query.session_id) {
     try {
@@ -49,6 +80,7 @@ export default async function SurprisePageRoute({
         if (updated) {
           page = updated;
           justUnlocked = true;
+          verifiedToken = signUnlockToken(id);
         }
       }
     } catch (err) {
@@ -61,7 +93,7 @@ export default async function SurprisePageRoute({
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090f] px-4 text-center text-white">
         <h1 className="text-2xl font-extrabold">Página não encontrada</h1>
         <p className="mt-2 text-sm text-white/70">
-          O link pode ter expirado ou sido digitado errado.
+          O link pode ter expirado ou sido criado em outro navegador.
         </p>
         <Link
           href="/"
@@ -73,5 +105,11 @@ export default async function SurprisePageRoute({
     );
   }
 
-  return <SurpriseViewer initialPage={page} justUnlocked={justUnlocked} />;
+  return (
+    <SurpriseViewer
+      initialPage={page}
+      initialUnlockToken={verifiedToken}
+      justUnlocked={justUnlocked}
+    />
+  );
 }

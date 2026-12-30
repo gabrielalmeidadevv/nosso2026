@@ -11,6 +11,30 @@ import {
   useVideoConfig,
 } from "remotion";
 
+export type MotionStyleId = "editorial" | "wrapped" | "cinema" | "revista" | "galaxia";
+
+export const MOTION_STYLES: { id: MotionStyleId; label: string; desc: string }[] = [
+  { id: "editorial", label: "Editorial Polaroid", desc: "Abertura pérola + Polaroids + Revista + Destaques 3D" },
+  { id: "wrapped", label: "Wrapped Dinâmico", desc: "Tipografia cinética + Cards no ritmo + Filmstrip + Fogos" },
+  { id: "cinema", label: "Cinema Romance", desc: "Fita veludo + Tela dupla cinema + Polaroids + Revista" },
+  { id: "revista", label: "Vogue & Destaques", desc: "Slam moderno + Mosaico revista + Cinema + Cards 3D" },
+  { id: "galaxia", label: "Órbita 3D & Luxo", desc: "Veludo dourado + Órbita 3D + Filmstrip + Cinema" },
+];
+
+export function pickRandomMotion(excludeStyle?: MotionStyleId): {
+  motionStyle: MotionStyleId;
+  motionSeed: number;
+} {
+  const pool = excludeStyle
+    ? MOTION_STYLES.filter((s) => s.id !== excludeStyle)
+    : MOTION_STYLES;
+  const chosen = pool[Math.floor(Math.random() * pool.length)] || MOTION_STYLES[0];
+  return {
+    motionStyle: chosen.id,
+    motionSeed: Math.floor(Math.random() * 8999) + 1000,
+  };
+}
+
 export type CustomerMotionProps = {
   mode: "casal" | "familia" | "amigos";
   theme: "romance" | "aurora" | "dourado" | "noite";
@@ -21,14 +45,16 @@ export type CustomerMotionProps = {
   musicFilename: string;
   musicLabel: string;
   photos: string[];
+  motionStyle?: MotionStyleId;
+  motionSeed?: number;
   disableInternalAudio?: boolean;
 };
 
 const PALETTES = {
-  romance: { accent: "#F43F5E", dark: "#220813", deep: "#13050B", soft: "#FDA4AF", glow: "#FB7185" },
+  romance: { accent: "#F43F5E", dark: "#220813", deep: "#12040A", soft: "#FDA4AF", glow: "#FB7185" },
   aurora: { accent: "#10B981", dark: "#071B15", deep: "#04110D", soft: "#6EE7B7", glow: "#34D399" },
-  dourado: { accent: "#F59E0B", dark: "#1C1406", deep: "#100B03", soft: "#FDE68A", glow: "#FBBF24" },
-  noite: { accent: "#6366F1", dark: "#0B0D22", deep: "#060714", soft: "#A5B4FC", glow: "#818CF8" },
+  dourado: { accent: "#F59E0B", dark: "#1C1406", deep: "#0F0A03", soft: "#FDE68A", glow: "#FBBF24" },
+  noite: { accent: "#6366F1", dark: "#0B0D22", deep: "#050613", soft: "#A5B4FC", glow: "#818CF8" },
 };
 
 const FONT_CSS = `
@@ -53,9 +79,10 @@ function resolvePhotoSrc(src: string): string {
   return staticFile(src.replace(/^\/+/, ""));
 }
 
-function pickPhoto(photos: string[], index: number): string {
+function pickPhoto(photos: string[], index: number, seed = 0): string {
   const safe = photos.length > 0 ? photos : ["/demo-couple.jpg"];
-  return resolvePhotoSrc(safe[index % safe.length]);
+  const shift = safe.length > 2 ? seed % safe.length : 0;
+  return resolvePhotoSrc(safe[(index + shift) % safe.length]);
 }
 
 function getElapsedParts(dateStr: string) {
@@ -106,33 +133,27 @@ const MaskedLine: React.FC<{
   );
 };
 
-// SCENE 1 (0 -> 72f): Pearl Editorial Opener + Self-Drawing Vector + Liquid Iris Wipe
-const Scene1Opener: React.FC<CustomerMotionProps> = ({ mode, theme, title, subtitle }) => {
+// ============================================================================
+// OPENERS (3 COMPLETELY DIFFERENT INTROS)
+// ============================================================================
+
+// OPENER A: Pearl Editorial + Self-Drawing Heart/Star + Liquid Iris Wipe
+const OpenerPearl: React.FC<CustomerMotionProps> = ({ mode, theme, title, subtitle }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
   const isLove = mode === "casal" || theme === "romance";
 
-  const drawProg = interpolate(frame, [4, 40], [1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  const drawProg = interpolate(frame, [4, 40], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const badgePop = spring({ fps, frame: frame - 2, config: { damping: 13, stiffness: 180 } });
   const wipe = spring({ fps, frame: frame - 54, config: { damping: 18, stiffness: 120 } });
   const circle = interpolate(wipe, [0, 1], [0, 1850]);
 
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: "#FCFAF7",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 52,
-      }}
-    >
+    <AbsoluteFill style={{ backgroundColor: "#FCFAF7", justifyContent: "center", alignItems: "center", padding: 52 }}>
       <svg width="720" height="1280" viewBox="0 0 720 1280" style={{ position: "absolute", inset: 0, opacity: 0.13 }}>
-        <circle cx="360" cy="640" r={interpolate(frame, [0, 72], [200, 320])} stroke={pal.accent} strokeWidth="2.5" fill="none" />
-        <circle cx="360" cy="640" r={interpolate(frame, [0, 72], [330, 460])} stroke="#0F172A" strokeWidth="1.5" strokeDasharray="8 12" fill="none" />
+        <circle cx="360" cy="640" r={interpolate(frame, [0, 74], [200, 320])} stroke={pal.accent} strokeWidth="2.5" fill="none" />
+        <circle cx="360" cy="640" r={interpolate(frame, [0, 74], [330, 460])} stroke="#0F172A" strokeWidth="1.5" strokeDasharray="8 12" fill="none" />
       </svg>
 
       <div style={{ marginBottom: 24, transform: `scale(${badgePop})` }}>
@@ -186,111 +207,164 @@ const Scene1Opener: React.FC<CustomerMotionProps> = ({ mode, theme, title, subti
       </div>
 
       <div style={{ textAlign: "center", width: "100%" }}>
-        <MaskedLine
-          delay={8}
-          style={{
-            fontFamily: "PlayfairEditorial",
-            fontStyle: "italic",
-            fontWeight: 700,
-            fontSize: title.length > 18 ? 54 : 68,
-            lineHeight: 1.08,
-            color: "#0F172A",
-          }}
-        >
+        <MaskedLine delay={8} style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: title.length > 18 ? 54 : 68, lineHeight: 1.08, color: "#0F172A" }}>
           {title}
         </MaskedLine>
-        <MaskedLine
-          delay={17}
-          style={{
-            fontFamily: "JakartaModern",
-            fontWeight: 700,
-            fontSize: 22,
-            color: "#64748B",
-            marginTop: 14,
-          }}
-        >
+        <MaskedLine delay={17} style={{ fontFamily: "JakartaModern", fontWeight: 700, fontSize: 22, color: "#64748B", marginTop: 14 }}>
           Uma história que merece ficar pra sempre
         </MaskedLine>
       </div>
 
       {circle > 0 && (
-        <div
-          style={{
-            position: "absolute",
-            width: circle,
-            height: circle,
-            borderRadius: "50%",
-            backgroundColor: pal.dark,
-            zIndex: 30,
-          }}
-        />
+        <div style={{ position: "absolute", width: circle, height: circle, borderRadius: "50%", backgroundColor: pal.dark, zIndex: 30 }} />
       )}
     </AbsoluteFill>
   );
 };
 
-// SCENE 2 (68 -> 162f): Spotify Wrapped Polaroid Collage Fan-Out (Photos 0, 1, 2, 3)
-const Scene2Polaroids: React.FC<CustomerMotionProps> = ({ photos, theme, title }) => {
+// OPENER B: Spotify Wrapped Bold Kinetic Typography Slam + Diagonal Shutter Wipe
+const OpenerKineticSlam: React.FC<CustomerMotionProps> = ({ theme, title, subtitle }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
 
-  const slots = [
-    { src: pickPhoto(photos, 0), x: -158, y: -102, rot: -13, delay: 4 },
-    { src: pickPhoto(photos, 1), x: 162, y: -68, rot: 12, delay: 11 },
-    { src: pickPhoto(photos, 2), x: -142, y: 185, rot: -8, delay: 18 },
-    { src: pickPhoto(photos, 3), x: 148, y: 205, rot: 9, delay: 25 },
-  ];
-
-  const exitScale = interpolate(frame, [80, 94], [1, 1.08], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const exitOp = interpolate(frame, [80, 94], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const band1 = interpolate(frame, [0, 74], [-180, 120]);
+  const band2 = interpolate(frame, [0, 74], [140, -180]);
+  const slam = spring({ fps, frame: frame - 6, config: { damping: 11, stiffness: 190, mass: 0.7 } });
+  const wipeX = interpolate(frame, [56, 74], [-900, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: pal.dark,
-        justifyContent: "center",
-        alignItems: "center",
-        overflow: "hidden",
-        opacity: exitOp,
-        transform: `scale(${exitScale})`,
-      }}
-    >
+    <AbsoluteFill style={{ backgroundColor: pal.deep, justifyContent: "center", alignItems: "center", overflow: "hidden", padding: 48 }}>
+      {/* Sliding background kinetic ribbons */}
+      <div style={{ position: "absolute", top: 150, left: band1, fontFamily: "JakartaModern", fontWeight: 900, fontSize: 165, color: `${pal.accent}1A`, whiteSpace: "nowrap", letterSpacing: "-0.05em" }}>
+        2026 • RETROSPECTIVA • 2026
+      </div>
+      <div style={{ position: "absolute", bottom: 140, left: band2, fontFamily: "JakartaModern", fontWeight: 900, fontSize: 165, color: "rgba(255,255,255,0.05)", whiteSpace: "nowrap", letterSpacing: "-0.05em" }}>
+        MEMÓRIAS • HISTÓRIA • AMOR
+      </div>
+
+      {/* Central glowing kinetic card */}
+      <div
+        style={{
+          transform: `scale(${interpolate(slam, [0, 1], [1.45, 1])}) rotate(${interpolate(slam, [0, 1], [-6, 0])}deg)`,
+          opacity: interpolate(slam, [0, 0.3, 1], [0, 1, 1]),
+          border: `3px solid ${pal.accent}`,
+          borderRadius: 40,
+          padding: "56px 40px",
+          width: "100%",
+          textAlign: "center",
+          background: `linear-gradient(150deg, ${pal.dark}EE 0%, ${pal.deep}F5 100%)`,
+          boxShadow: `0 30px 90px ${pal.accent}40`,
+        }}
+      >
+        <div style={{ fontFamily: "JakartaModern", fontWeight: 900, fontSize: 18, letterSpacing: "0.28em", color: pal.soft, textTransform: "uppercase" }}>
+          {subtitle || "EDIÇÃO ESPECIAL 2026"}
+        </div>
+        <div style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: title.length > 18 ? 52 : 66, color: "#FFFFFF", lineHeight: 1.06, marginTop: 18 }}>
+          {title}
+        </div>
+        <div style={{ margin: "26px auto 0", width: 110, height: 5, borderRadius: 99, backgroundColor: pal.accent }} />
+        <div style={{ fontFamily: "JakartaModern", fontWeight: 700, fontSize: 20, color: "rgba(255,255,255,0.75)", marginTop: 22 }}>
+          Os melhores capítulos do nosso ano
+        </div>
+      </div>
+
+      {/* Diagonal wipe curtain */}
       <div
         style={{
           position: "absolute",
-          width: 640,
-          height: 640,
+          inset: -200,
+          backgroundColor: pal.accent,
+          transform: `translateX(${wipeX}px) skewX(-14deg)`,
+          opacity: frame > 55 ? 1 : 0,
+          zIndex: 30,
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+// OPENER C: Luxury Velvet Ribbon Reveal + Expanding Shimmer Emblem
+const OpenerVelvet: React.FC<CustomerMotionProps> = ({ theme, title, subtitle, photos }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pal = PALETTES[theme] || PALETTES.romance;
+
+  const ring = spring({ fps, frame: frame - 4, config: { damping: 14, stiffness: 120 } });
+  const fadeOut = interpolate(frame, [60, 74], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: pal.dark, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: fadeOut }}>
+      <Img
+        src={pickPhoto(photos, 0)}
+        style={{ position: "absolute", inset: -40, width: "115%", height: "115%", objectFit: "cover", filter: "blur(45px) brightness(0.32)", transform: `scale(${interpolate(frame, [0, 74], [1.12, 1.0])})` }}
+      />
+      {/* Rotating geometric crest */}
+      <div
+        style={{
+          position: "absolute",
+          width: 470,
+          height: 470,
+          borderRadius: 68,
+          border: `1.5px solid ${pal.soft}55`,
+          transform: `scale(${ring}) rotate(${frame * 0.65}deg)`,
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          width: 420,
+          height: 420,
           borderRadius: "50%",
-          background: `radial-gradient(circle, ${pal.accent}48 0%, transparent 70%)`,
-          filter: "blur(55px)",
+          border: `2px dashed ${pal.accent}70`,
+          transform: `scale(${ring}) rotate(${-frame * 0.5}deg)`,
         }}
       />
 
-      <div style={{ position: "absolute", top: 92, textAlign: "center", zIndex: 20, width: "100%", padding: "0 40px" }}>
-        <MaskedLine
-          delay={2}
-          style={{
-            fontFamily: "JakartaModern",
-            fontWeight: 800,
-            fontSize: 19,
-            letterSpacing: "0.22em",
-            color: pal.soft,
-          }}
-        >
+      <div style={{ textAlign: "center", padding: "0 48px", zIndex: 10 }}>
+        <MaskedLine delay={6} style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 18, letterSpacing: "0.26em", color: pal.soft, textTransform: "uppercase" }}>
+          ✦ {subtitle || "NOSSO 2026"} ✦
+        </MaskedLine>
+        <MaskedLine delay={14} style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: title.length > 18 ? 56 : 70, color: "#FFFFFF", lineHeight: 1.08, marginTop: 14, textShadow: "0 12px 35px rgba(0,0,0,0.6)" }}>
+          {title}
+        </MaskedLine>
+        <MaskedLine delay={22} style={{ fontFamily: "JakartaModern", fontWeight: 600, fontSize: 21, color: "rgba(255,255,255,0.8)", marginTop: 16 }}>
+          Preparado especialmente para você
+        </MaskedLine>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ============================================================================
+// PHOTO ANIMATION SCENES (6 DISTINCT MULTI-PHOTO MODULES!)
+// ============================================================================
+
+// PHOTO MODULE 1: Polaroid Collage Fan-Out (4 photos)
+const ScenePolaroids: React.FC<CustomerMotionProps> = ({ photos, theme, title, motionSeed = 1 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pal = PALETTES[theme] || PALETTES.romance;
+  const flip = motionSeed % 2 === 0 ? -1 : 1;
+
+  const slots = [
+    { src: pickPhoto(photos, 0, motionSeed), x: -158 * flip, y: -102, rot: -13 * flip, delay: 4 },
+    { src: pickPhoto(photos, 1, motionSeed), x: 162 * flip, y: -68, rot: 12 * flip, delay: 11 },
+    { src: pickPhoto(photos, 2, motionSeed), x: -142 * flip, y: 185, rot: -8 * flip, delay: 18 },
+    { src: pickPhoto(photos, 3, motionSeed), x: 148 * flip, y: 205, rot: 9 * flip, delay: 25 },
+  ];
+
+  const exitOp = interpolate(frame, [82, 96], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: pal.dark, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
+      <div style={{ position: "absolute", width: 640, height: 640, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}48 0%, transparent 70%)`, filter: "blur(55px)" }} />
+
+      <div style={{ position: "absolute", top: 88, textAlign: "center", zIndex: 20, width: "100%", padding: "0 40px" }}>
+        <MaskedLine delay={2} style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 19, letterSpacing: "0.22em", color: pal.soft }}>
           MEMÓRIAS QUE FICAM
         </MaskedLine>
-        <MaskedLine
-          delay={8}
-          style={{
-            fontFamily: "PlayfairEditorial",
-            fontStyle: "italic",
-            fontWeight: 700,
-            fontSize: 54,
-            color: "#FFFFFF",
-            marginTop: 6,
-          }}
-        >
+        <MaskedLine delay={8} style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 52, color: "#FFFFFF", marginTop: 6 }}>
           {title}
         </MaskedLine>
       </div>
@@ -343,8 +417,8 @@ const Scene2Polaroids: React.FC<CustomerMotionProps> = ({ photos, theme, title }
   );
 };
 
-// SCENE 3 (156 -> 258f): NEW Split-Screen Editorial Kinetic Filmstrip (Spotlights Photos 2, 3, 4, 5, 6+)
-const Scene3KineticFilmstrip: React.FC<CustomerMotionProps> = ({ photos, theme }) => {
+// PHOTO MODULE 2: Opposing Split-Screen Kinetic Filmstrip (6 photos in motion!)
+const SceneKineticFilmstrip: React.FC<CustomerMotionProps> = ({ photos, theme, motionSeed = 2 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
@@ -355,171 +429,40 @@ const Scene3KineticFilmstrip: React.FC<CustomerMotionProps> = ({ photos, theme }
   const watermarkX = interpolate(frame, [0, 102], [60, -140]);
   const exitOp = interpolate(frame, [88, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
-  // Showcase extra photos (indices 4, 5, 2, 3, 6, 7...) so every uploaded photo shines!
-  const leftStrip = [pickPhoto(photos, 4), pickPhoto(photos, 1), pickPhoto(photos, 6)];
-  const rightStrip = [pickPhoto(photos, 5), pickPhoto(photos, 2), pickPhoto(photos, 7)];
+  const leftStrip = [pickPhoto(photos, 4, motionSeed), pickPhoto(photos, 1, motionSeed), pickPhoto(photos, 6, motionSeed)];
+  const rightStrip = [pickPhoto(photos, 5, motionSeed), pickPhoto(photos, 2, motionSeed), pickPhoto(photos, 7, motionSeed)];
 
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: pal.deep,
-        overflow: "hidden",
-        opacity: exitOp,
-      }}
-    >
-      {/* Parallax giant kinetic typography watermark */}
-      <div
-        style={{
-          position: "absolute",
-          top: "38%",
-          left: watermarkX,
-          fontFamily: "JakartaModern",
-          fontWeight: 900,
-          fontSize: 310,
-          lineHeight: 0.9,
-          color: `${pal.accent}18`,
-          letterSpacing: "-0.06em",
-          whiteSpace: "nowrap",
-          userSelect: "none",
-        }}
-      >
+    <AbsoluteFill style={{ backgroundColor: pal.deep, overflow: "hidden", opacity: exitOp }}>
+      <div style={{ position: "absolute", top: "38%", left: watermarkX, fontFamily: "JakartaModern", fontWeight: 900, fontSize: 310, lineHeight: 0.9, color: `${pal.accent}18`, letterSpacing: "-0.06em", whiteSpace: "nowrap" }}>
         2026
       </div>
 
-      {/* Opposing Vertical Filmstrips */}
-      <div
-        style={{
-          position: "absolute",
-          inset: "0 28px",
-          display: "flex",
-          gap: 22,
-          transform: `scale(${interpolate(enter, [0, 1], [0.92, 1])})`,
-          opacity: interpolate(enter, [0, 0.5, 1], [0, 1, 1]),
-        }}
-      >
-        {/* Left column sliding DOWN */}
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            gap: 22,
-            transform: `translateY(${leftOffset}px)`,
-          }}
-        >
+      <div style={{ position: "absolute", inset: "0 28px", display: "flex", gap: 22, transform: `scale(${interpolate(enter, [0, 1], [0.92, 1])})`, opacity: interpolate(enter, [0, 0.5, 1], [0, 1, 1]) }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 22, transform: `translateY(${leftOffset}px)` }}>
           {leftStrip.map((src, i) => (
-            <div
-              key={i}
-              style={{
-                width: "100%",
-                height: 440,
-                borderRadius: 28,
-                overflow: "hidden",
-                border: "2px solid rgba(255,255,255,0.18)",
-                boxShadow: "0 24px 48px rgba(0,0,0,0.45)",
-                position: "relative",
-              }}
-            >
-              <Img
-                src={src}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  transform: `scale(${interpolate(frame, [0, 102], [1.02, 1.1])})`,
-                }}
-              />
+            <div key={i} style={{ width: "100%", height: 440, borderRadius: 28, overflow: "hidden", border: "2px solid rgba(255,255,255,0.18)", boxShadow: "0 24px 48px rgba(0,0,0,0.45)" }}>
+              <Img src={src} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(frame, [0, 102], [1.02, 1.1])})` }} />
             </div>
           ))}
         </div>
-
-        {/* Right column sliding UP */}
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            gap: 22,
-            transform: `translateY(${rightOffset}px)`,
-          }}
-        >
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 22, transform: `translateY(${rightOffset}px)` }}>
           {rightStrip.map((src, i) => (
-            <div
-              key={i}
-              style={{
-                width: "100%",
-                height: 440,
-                borderRadius: 28,
-                overflow: "hidden",
-                border: "2px solid rgba(255,255,255,0.18)",
-                boxShadow: "0 24px 48px rgba(0,0,0,0.45)",
-                position: "relative",
-              }}
-            >
-              <Img
-                src={src}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  transform: `scale(${interpolate(frame, [0, 102], [1.09, 1.01])})`,
-                }}
-              />
+            <div key={i} style={{ width: "100%", height: 440, borderRadius: 28, overflow: "hidden", border: "2px solid rgba(255,255,255,0.18)", boxShadow: "0 24px 48px rgba(0,0,0,0.45)" }}>
+              <Img src={src} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(frame, [0, 102], [1.09, 1.01])})` }} />
             </div>
           ))}
         </div>
       </div>
 
-      {/* Vignette + Floating Editorial Chapter Ribbon */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.08) 28%, rgba(0,0,0,0.08) 72%, rgba(0,0,0,0.82) 100%)",
-        }}
-      />
-
-      <div
-        style={{
-          position: "absolute",
-          top: 66,
-          left: 0,
-          right: 0,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-        }}
-      >
-        <div
-          style={{
-            backgroundColor: "rgba(0,0,0,0.55)",
-            border: `1.5px solid ${pal.accent}90`,
-            borderRadius: 999,
-            padding: "9px 22px",
-            fontFamily: "JakartaModern",
-            fontWeight: 800,
-            fontSize: 16,
-            letterSpacing: "0.2em",
-            color: "#FFFFFF",
-          }}
-        >
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.08) 28%, rgba(0,0,0,0.08) 72%, rgba(0,0,0,0.82) 100%)" }} />
+      <div style={{ position: "absolute", top: 66, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
+        <div style={{ backgroundColor: "rgba(0,0,0,0.55)", border: `1.5px solid ${pal.accent}90`, borderRadius: 999, padding: "9px 22px", fontFamily: "JakartaModern", fontWeight: 800, fontSize: 16, letterSpacing: "0.2em", color: "#FFFFFF" }}>
           CAPÍTULO 2026
         </div>
       </div>
-
       <div style={{ position: "absolute", bottom: 68, left: 36, right: 36, textAlign: "center" }}>
-        <MaskedLine
-          delay={10}
-          style={{
-            fontFamily: "PlayfairEditorial",
-            fontStyle: "italic",
-            fontWeight: 700,
-            fontSize: 48,
-            color: "#FFFFFF",
-            textShadow: "0 8px 28px rgba(0,0,0,0.65)",
-          }}
-        >
+        <MaskedLine delay={10} style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 48, color: "#FFFFFF", textShadow: "0 8px 28px rgba(0,0,0,0.65)" }}>
           Cada instante ao seu lado
         </MaskedLine>
       </div>
@@ -527,155 +470,54 @@ const Scene3KineticFilmstrip: React.FC<CustomerMotionProps> = ({ photos, theme }
   );
 };
 
-// SCENE 4 (252 -> 354f): NEW Beat-Synced 3D Kinetic Card Stack (Spotlight Rapid Burst for Multi-Photos)
-const Scene4BeatStack: React.FC<CustomerMotionProps> = ({ photos, theme }) => {
+// PHOTO MODULE 3: Beat-Synced 3D Kinetic Card Stack (4 rapid spotlight frames)
+const SceneBeatStack: React.FC<CustomerMotionProps> = ({ photos, theme, motionSeed = 3 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
 
-  // Pick up to 4 distinct spotlight frames favoring later photos too
-  const total = Math.max(photos.length, 1);
-  const deckIndices =
-    total >= 6
-      ? [3, 4, 5, 0]
-      : total >= 4
-      ? [2, 3, 1, 0]
-      : [0, 1, 2, 0];
+  const badgeSets = [
+    ["01 • SORRISOS", "02 • CUMPLICIDADE", "03 • NOSSO JEITO", "04 • PRA SEMPRE"],
+    ["01 • MELHOR ANO", "02 • RISADAS", "03 • CONEXÃO", "04 • INESQUECÍVEL"],
+    ["01 • HISTÓRIA", "02 • LEVEZA", "03 • PARCERIA", "04 • 2027 VEM AÍ"],
+  ];
+  const labels = badgeSets[motionSeed % badgeSets.length];
 
   const cards = [
-    { src: pickPhoto(photos, deckIndices[0]), label: "01 • SORRISOS", start: 0, rot: -5 },
-    { src: pickPhoto(photos, deckIndices[1]), label: "02 • CUMPLICIDADE", start: 22, rot: 4 },
-    { src: pickPhoto(photos, deckIndices[2]), label: "03 • NOSSO JEITO", start: 44, rot: -3.5 },
-    { src: pickPhoto(photos, deckIndices[3]), label: "04 • PRA SEMPRE", start: 66, rot: 2 },
+    { src: pickPhoto(photos, 3, motionSeed), label: labels[0], start: 0, rot: -5 },
+    { src: pickPhoto(photos, 4, motionSeed), label: labels[1], start: 22, rot: 4 },
+    { src: pickPhoto(photos, 5, motionSeed), label: labels[2], start: 44, rot: -3.5 },
+    { src: pickPhoto(photos, 0, motionSeed), label: labels[3], start: 66, rot: 2 },
   ];
 
   const exitOp = interpolate(frame, [90, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: "#FCFAF7",
-        justifyContent: "center",
-        alignItems: "center",
-        overflow: "hidden",
-        opacity: exitOp,
-      }}
-    >
-      {/* Dynamic soft radial color aura */}
-      <div
-        style={{
-          position: "absolute",
-          width: 780,
-          height: 780,
-          borderRadius: "50%",
-          background: `radial-gradient(circle, ${pal.accent}32 0%, transparent 68%)`,
-          filter: "blur(60px)",
-          transform: `scale(${1 + Math.sin(frame * 0.12) * 0.08})`,
-        }}
-      />
+    <AbsoluteFill style={{ backgroundColor: "#FCFAF7", justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
+      <div style={{ position: "absolute", width: 780, height: 780, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}32 0%, transparent 68%)`, filter: "blur(60px)", transform: `scale(${1 + Math.sin(frame * 0.12) * 0.08})` }} />
 
       <div style={{ position: "absolute", top: 76, textAlign: "center", zIndex: 10 }}>
-        <div
-          style={{
-            fontFamily: "JakartaModern",
-            fontWeight: 800,
-            fontSize: 17,
-            letterSpacing: "0.24em",
-            color: pal.accent,
-          }}
-        >
-          NOSSOS DESTAQUES
-        </div>
-        <div
-          style={{
-            fontFamily: "PlayfairEditorial",
-            fontStyle: "italic",
-            fontWeight: 700,
-            fontSize: 48,
-            color: "#0F172A",
-            marginTop: 4,
-          }}
-        >
-          Momentos inesquecíveis
-        </div>
+        <div style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 17, letterSpacing: "0.24em", color: pal.accent }}>NOSSOS DESTAQUES</div>
+        <div style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 48, color: "#0F172A", marginTop: 4 }}>Momentos inesquecíveis</div>
       </div>
 
-      {/* Stacked 3D Spring Cards slamming in on the beat */}
       <div style={{ position: "relative", width: 540, height: 740, marginTop: 115, perspective: 1200 }}>
         {cards.map((card, i) => {
           if (frame < card.start) return null;
           const local = frame - card.start;
-          const pop = spring({
-            fps,
-            frame: local,
-            config: { damping: 12, stiffness: 185, mass: 0.72 },
-          });
+          const pop = spring({ fps, frame: local, config: { damping: 12, stiffness: 185, mass: 0.72 } });
           const ty = interpolate(pop, [0, 1], [420, i * 10 - 15]);
           const sc = interpolate(pop, [0, 1], [0.72, 1]);
           const rotZ = interpolate(pop, [0, 1], [card.rot * 3, card.rot]);
           const rotX = interpolate(pop, [0, 1], [24, 0]);
-          const flash = interpolate(local, [0, 4, 14], [0.55, 0.25, 0], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          });
+          const flash = interpolate(local, [0, 4, 14], [0.55, 0.25, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
           return (
-            <div
-              key={i}
-              style={{
-                position: "absolute",
-                inset: 0,
-                borderRadius: 36,
-                overflow: "hidden",
-                backgroundColor: "#0F172A",
-                border: "8px solid #FFFFFF",
-                boxShadow: "0 30px 70px rgba(15,23,42,0.28)",
-                transform: `translateY(${ty}px) scale(${sc}) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`,
-                zIndex: 10 + i,
-              }}
-            >
-              <Img
-                src={card.src}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  transform: `scale(${interpolate(local, [0, 40], [1.1, 1.02], { extrapolateRight: "clamp" })})`,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: "linear-gradient(180deg, rgba(0,0,0,0.08) 55%, rgba(0,0,0,0.75) 100%)",
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  backgroundColor: "#FFFFFF",
-                  opacity: flash,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 26,
-                  left: 26,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  backgroundColor: pal.accent,
-                  color: "#FFFFFF",
-                  borderRadius: 999,
-                  padding: "9px 20px",
-                  fontFamily: "JakartaModern",
-                  fontWeight: 800,
-                  fontSize: 16,
-                  letterSpacing: "0.14em",
-                  boxShadow: "0 8px 20px rgba(0,0,0,0.3)",
-                }}
-              >
+            <div key={i} style={{ position: "absolute", inset: 0, borderRadius: 36, overflow: "hidden", backgroundColor: "#0F172A", border: "8px solid #FFFFFF", boxShadow: "0 30px 70px rgba(15,23,42,0.28)", transform: `translateY(${ty}px) scale(${sc}) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`, zIndex: 10 + i }}>
+              <Img src={card.src} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(local, [0, 40], [1.1, 1.02], { extrapolateRight: "clamp" })})` }} />
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.08) 55%, rgba(0,0,0,0.75) 100%)" }} />
+              <div style={{ position: "absolute", inset: 0, backgroundColor: "#FFFFFF", opacity: flash }} />
+              <div style={{ position: "absolute", bottom: 26, left: 26, backgroundColor: pal.accent, color: "#FFFFFF", borderRadius: 999, padding: "9px 20px", fontFamily: "JakartaModern", fontWeight: 800, fontSize: 16, letterSpacing: "0.14em", boxShadow: "0 8px 20px rgba(0,0,0,0.3)" }}>
                 {card.label}
               </div>
             </div>
@@ -686,8 +528,184 @@ const Scene4BeatStack: React.FC<CustomerMotionProps> = ({ photos, theme }) => {
   );
 };
 
-// SCENE 5 (348 -> 454f): 3D Perspective Titanium iPhone Showcase + Live Equalizer + Quote + Ticking Counter
-const Scene5PhoneShowcase: React.FC<CustomerMotionProps> = ({
+// PHOTO MODULE 4 (NEW): Vogue Architectural Asymmetric Bento Mosaic (5 photos snapping in!)
+const SceneMagazineBento: React.FC<CustomerMotionProps> = ({ photos, theme, title, motionSeed = 4 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pal = PALETTES[theme] || PALETTES.romance;
+
+  const p0 = spring({ fps, frame: frame - 3, config: { damping: 14, stiffness: 150 } });
+  const p1 = spring({ fps, frame: frame - 11, config: { damping: 14, stiffness: 150 } });
+  const p2 = spring({ fps, frame: frame - 19, config: { damping: 14, stiffness: 150 } });
+  const p3 = spring({ fps, frame: frame - 27, config: { damping: 14, stiffness: 150 } });
+  const p4 = spring({ fps, frame: frame - 35, config: { damping: 14, stiffness: 150 } });
+  const exitOp = interpolate(frame, [88, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#FCFAF7", padding: "54px 30px", overflow: "hidden", opacity: exitOp }}>
+      {/* Editorial Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", borderBottom: "2px solid #0F172A", paddingBottom: 14, marginBottom: 22 }}>
+        <div>
+          <div style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 15, letterSpacing: "0.24em", color: pal.accent }}>EDIÇÃO COLECIONADOR</div>
+          <div style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 44, color: "#0F172A", lineHeight: 1.05 }}>{title}</div>
+        </div>
+        <div style={{ fontFamily: "JakartaModern", fontWeight: 900, fontSize: 34, color: "#0F172A" }}>’26</div>
+      </div>
+
+      {/* Architectural Bento Grid */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+        {/* Top Row: Large Left + 2 Stacked Right */}
+        <div style={{ display: "flex", gap: 16, height: 520 }}>
+          <div style={{ flex: 1.25, borderRadius: 24, overflow: "hidden", transform: `scale(${interpolate(p0, [0, 1], [0.82, 1])})`, opacity: p0, boxShadow: "0 18px 40px rgba(15,23,42,0.14)" }}>
+            <Img src={pickPhoto(photos, 0, motionSeed)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(frame, [0, 102], [1.0, 1.08])})` }} />
+          </div>
+          <div style={{ flex: 0.95, display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ flex: 1, borderRadius: 24, overflow: "hidden", transform: `translateX(${interpolate(p1, [0, 1], [90, 0])}px)`, opacity: p1, boxShadow: "0 16px 34px rgba(15,23,42,0.12)" }}>
+              <Img src={pickPhoto(photos, 1, motionSeed)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            </div>
+            <div style={{ flex: 1, borderRadius: 24, overflow: "hidden", transform: `translateX(${interpolate(p2, [0, 1], [90, 0])}px)`, opacity: p2, boxShadow: "0 16px 34px rgba(15,23,42,0.12)" }}>
+              <Img src={pickPhoto(photos, 2, motionSeed)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Row: 2 Wide Cards + Accent Pill */}
+        <div style={{ display: "flex", gap: 16, height: 470 }}>
+          <div style={{ flex: 1, borderRadius: 24, overflow: "hidden", transform: `translateY(${interpolate(p3, [0, 1], [110, 0])}px)`, opacity: p3, boxShadow: "0 16px 34px rgba(15,23,42,0.12)" }}>
+            <Img src={pickPhoto(photos, 3, motionSeed)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(frame, [0, 102], [1.08, 1.0])})` }} />
+          </div>
+          <div style={{ flex: 1.15, borderRadius: 24, overflow: "hidden", position: "relative", transform: `translateY(${interpolate(p4, [0, 1], [110, 0])}px)`, opacity: p4, boxShadow: "0 16px 34px rgba(15,23,42,0.12)" }}>
+            <Img src={pickPhoto(photos, 4, motionSeed)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <div style={{ position: "absolute", bottom: 16, right: 16, backgroundColor: pal.accent, color: "#FFFFFF", borderRadius: 999, padding: "8px 18px", fontFamily: "JakartaModern", fontWeight: 800, fontSize: 15, letterSpacing: "0.14em" }}>
+              NOSSO ANO ✦
+            </div>
+          </div>
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// PHOTO MODULE 5 (NEW): Orbital 3D Floating Memory Ring (6 photos orbiting in depth!)
+const SceneOrbitalRing: React.FC<CustomerMotionProps> = ({ photos, theme, title, motionSeed = 5 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pal = PALETTES[theme] || PALETTES.romance;
+  const dir = motionSeed % 2 === 0 ? 1 : -1;
+
+  const enter = spring({ fps, frame: frame - 3, config: { damping: 14, stiffness: 120 } });
+  const exitOp = interpolate(frame, [88, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  const orbitItems = [0, 1, 2, 3, 4].map((i) => {
+    const baseAngle = (i / 5) * Math.PI * 2 + (frame * 0.036 * dir);
+    const x = Math.sin(baseAngle) * 235;
+    const z = Math.cos(baseAngle); // -1 (back) to +1 (front)
+    const y = Math.cos(baseAngle * 2) * 32 + (z * 75);
+    const scale = interpolate(z, [-1, 1], [0.58, 1.08]);
+    const opacity = interpolate(z, [-1, -0.3, 1], [0.35, 0.72, 1]);
+    return { i, src: pickPhoto(photos, i + 1, motionSeed), x, y, z, scale, opacity };
+  });
+
+  // Depth sort back-to-front
+  orbitItems.sort((a, b) => a.z - b.z);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: pal.deep, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
+      <div style={{ position: "absolute", width: 680, height: 680, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}42 0%, transparent 68%)`, filter: "blur(65px)" }} />
+
+      <div style={{ position: "absolute", top: 94, textAlign: "center", zIndex: 5 }}>
+        <MaskedLine delay={3} style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 18, letterSpacing: "0.24em", color: pal.soft }}>
+          NOSSO UNIVERSO
+        </MaskedLine>
+        <MaskedLine delay={10} style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 54, color: "#FFFFFF", marginTop: 6 }}>
+          {title}
+        </MaskedLine>
+      </div>
+
+      {/* 3D Orbital Cards */}
+      <div style={{ position: "relative", width: 720, height: 760, marginTop: 90, transform: `scale(${interpolate(enter, [0, 1], [0.75, 1])})` }}>
+        {orbitItems.map((item) => (
+          <div
+            key={item.i}
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: "50%",
+              width: 320,
+              height: 430,
+              marginLeft: -160,
+              marginTop: -215,
+              borderRadius: 30,
+              overflow: "hidden",
+              border: "4px solid rgba(255,255,255,0.85)",
+              boxShadow: "0 28px 65px rgba(0,0,0,0.65)",
+              transform: `translate(${item.x}px, ${item.y}px) scale(${item.scale})`,
+              opacity: item.opacity,
+            }}
+          >
+            <Img src={item.src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          </div>
+        ))}
+      </div>
+
+      <div style={{ position: "absolute", bottom: 72, fontFamily: "JakartaModern", fontWeight: 700, fontSize: 18, letterSpacing: "0.18em", color: "rgba(255,255,255,0.65)" }}>
+        CADA FOTO CONTA UMA HISTÓRIA
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// PHOTO MODULE 6 (NEW): Widescreen Cinema Diptyque + Counter-Panning Ken Burns + Film Timecode
+const SceneCinemaDiptyque: React.FC<CustomerMotionProps> = ({ photos, theme, motionSeed = 6 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pal = PALETTES[theme] || PALETTES.romance;
+
+  const open = spring({ fps, frame: frame - 3, config: { damping: 16, stiffness: 130 } });
+  const swap = interpolate(frame, [46, 60], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const panLeft = interpolate(frame, [0, 102], [-28, 28]);
+  const panRight = interpolate(frame, [0, 102], [28, -28]);
+  const exitOp = interpolate(frame, [88, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#08080C", padding: "58px 28px", justifyContent: "space-between", overflow: "hidden", opacity: exitOp }}>
+      {/* Top Cinema Bar */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 8px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 12, height: 12, borderRadius: "50%", backgroundColor: pal.accent, opacity: Math.sin(frame * 0.28) > 0 ? 1 : 0.35 }} />
+          <span style={{ fontFamily: "JakartaModern", fontWeight: 800, fontSize: 16, letterSpacing: "0.2em", color: "#FFFFFF" }}>REC • 2026</span>
+        </div>
+        <span style={{ fontFamily: "JakartaModern", fontWeight: 700, fontSize: 15, color: "rgba(255,255,255,0.55)" }}>00:18:24</span>
+      </div>
+
+      {/* Top Widescreen Frame */}
+      <div style={{ position: "relative", height: 470, borderRadius: 28, overflow: "hidden", border: "1.5px solid rgba(255,255,255,0.16)", transform: `translateX(${interpolate(open, [0, 1], [-180, 0])}px)`, opacity: open }}>
+        <Img src={pickPhoto(photos, 2, motionSeed)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: `scale(1.14) translateX(${panLeft}px)` }} />
+        <Img src={pickPhoto(photos, 5, motionSeed)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: swap, transform: `scale(1.14) translateX(${panLeft}px)` }} />
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.6) 100%)" }} />
+      </div>
+
+      {/* Center Editorial Divider Quote */}
+      <div style={{ textAlign: "center", padding: "6px 12px" }}>
+        <div style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 42, color: pal.soft }}>
+          Cena após cena juntos
+        </div>
+      </div>
+
+      {/* Bottom Widescreen Frame */}
+      <div style={{ position: "relative", height: 470, borderRadius: 28, overflow: "hidden", border: "1.5px solid rgba(255,255,255,0.16)", transform: `translateX(${interpolate(open, [0, 1], [180, 0])}px)`, opacity: open }}>
+        <Img src={pickPhoto(photos, 3, motionSeed)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: `scale(1.14) translateX(${panRight}px)` }} />
+        <Img src={pickPhoto(photos, 6, motionSeed)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: swap, transform: `scale(1.14) translateX(${panRight}px)` }} />
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.25) 0%, transparent 45%, rgba(0,0,0,0.55) 100%)" }} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ============================================================================
+// SCENE 5: 3D PERSPECTIVE TITANIUM IPHONE SHOWCASE (LIVE EQUALIZER + QUOTE + COUNTER)
+// ============================================================================
+const ScenePhoneShowcase: React.FC<CustomerMotionProps> = ({
   photos,
   theme,
   mode,
@@ -710,22 +728,12 @@ const Scene5PhoneShowcase: React.FC<CustomerMotionProps> = ({
   const kb = interpolate(frame, [0, 106], [1.0, 1.09]);
   const swapOp = interpolate(frame, [48, 64], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
-  const hero1 = pickPhoto(photos, 0);
-  const hero2 = pickPhoto(photos, photos.length > 1 ? photos.length - 1 : 0);
+  const hero1 = pickPhoto(photos, 0, 0);
+  const hero2 = pickPhoto(photos, photos.length > 1 ? photos.length - 1 : 0, 0);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#090A10", justifyContent: "center", alignItems: "center", overflow: "hidden" }}>
-      <Img
-        src={hero1}
-        style={{
-          position: "absolute",
-          inset: -40,
-          width: "115%",
-          height: "115%",
-          objectFit: "cover",
-          filter: "blur(55px) brightness(0.4)",
-        }}
-      />
+      <Img src={hero1} style={{ position: "absolute", inset: -40, width: "115%", height: "115%", objectFit: "cover", filter: "blur(55px) brightness(0.4)" }} />
 
       <div style={{ perspective: 1100, zIndex: 15 }}>
         <div
@@ -741,64 +749,21 @@ const Scene5PhoneShowcase: React.FC<CustomerMotionProps> = ({
             transform: `translateY(${ty}px) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${sc})`,
           }}
         >
-          <Img
-            src={hero1}
-            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: `scale(${kb})` }}
-          />
+          <Img src={hero1} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: `scale(${kb})` }} />
           {photos.length > 1 && (
-            <Img
-              src={hero2}
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                opacity: swapOp,
-                transform: `scale(${kb})`,
-              }}
-            />
+            <Img src={hero2} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: swapOp, transform: `scale(${kb})` }} />
           )}
 
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: "linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.08) 45%, rgba(0,0,0,0.9) 100%)",
-            }}
-          />
+          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.08) 45%, rgba(0,0,0,0.9) 100%)" }} />
 
           {/* Bouncing Music Equalizer Pill */}
-          <div
-            style={{
-              position: "absolute",
-              top: 34,
-              left: 28,
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              backgroundColor: "rgba(0,0,0,0.52)",
-              border: "1px solid rgba(255,255,255,0.22)",
-              borderRadius: 999,
-              padding: "10px 18px",
-            }}
-          >
+          <div style={{ position: "absolute", top: 34, left: 28, display: "flex", alignItems: "center", gap: 10, backgroundColor: "rgba(0,0,0,0.52)", border: "1px solid rgba(255,255,255,0.22)", borderRadius: 999, padding: "10px 18px" }}>
             <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 16 }}>
               {[0, 1, 2, 3].map((b) => (
-                <div
-                  key={b}
-                  style={{
-                    width: 4,
-                    height: 5 + Math.abs(Math.sin((frame + b * 7) * 0.25)) * 11,
-                    borderRadius: 2,
-                    backgroundColor: "#25D366",
-                  }}
-                />
+                <div key={b} style={{ width: 4, height: 5 + Math.abs(Math.sin((frame + b * 7) * 0.25)) * 11, borderRadius: 2, backgroundColor: "#25D366" }} />
               ))}
             </div>
-            <span style={{ fontFamily: "JakartaModern", fontWeight: 700, fontSize: 16, color: "#FFFFFF" }}>
-              {musicLabel}
-            </span>
+            <span style={{ fontFamily: "JakartaModern", fontWeight: 700, fontSize: 16, color: "#FFFFFF" }}>{musicLabel}</span>
           </div>
 
           {/* Floating Hearts/Sparkles */}
@@ -819,27 +784,14 @@ const Scene5PhoneShowcase: React.FC<CustomerMotionProps> = ({
 
           {/* Bottom User Title + Quote + Live Digit Counter */}
           <div style={{ position: "absolute", bottom: 34, left: 28, right: 28, textAlign: "center" }}>
-            <div style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 46, color: "#FFFFFF", lineHeight: 1.08 }}>
-              {title}
-            </div>
+            <div style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 46, color: "#FFFFFF", lineHeight: 1.08 }}>{title}</div>
             {quote && (
               <div style={{ fontFamily: "JakartaModern", fontWeight: 500, fontSize: 18, color: "rgba(255,255,255,0.92)", marginTop: 10 }}>
                 &ldquo;{quote}&rdquo;
               </div>
             )}
             {elapsed && (
-              <div
-                style={{
-                  marginTop: 20,
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: 6,
-                  backgroundColor: "rgba(0,0,0,0.48)",
-                  border: "1px solid rgba(255,255,255,0.18)",
-                  borderRadius: 20,
-                  padding: "14px 12px",
-                }}
-              >
+              <div style={{ marginTop: 20, display: "flex", justifyContent: "space-between", gap: 6, backgroundColor: "rgba(0,0,0,0.48)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 20, padding: "14px 12px" }}>
                 {[
                   { v: String(elapsed.y).padStart(2, "0"), l: "ANOS" },
                   { v: String(elapsed.m).padStart(2, "0"), l: "MESES" },
@@ -862,8 +814,10 @@ const Scene5PhoneShowcase: React.FC<CustomerMotionProps> = ({
   );
 };
 
-// SCENE 6 (448 -> 540f): Apple Keynote 2026 -> 2027 Slot-Roll Finale + Celebratory Vector Burst
-const Scene6Finale: React.FC<CustomerMotionProps> = ({ title, theme }) => {
+// ============================================================================
+// FINALES (2 DISTINCT CELEBRATORY ENDINGS: PEARL LIGHT & MIDNIGHT FIREWORKS)
+// ============================================================================
+const FinaleRoll: React.FC<CustomerMotionProps & { darkMode: boolean }> = ({ title, theme, darkMode }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
@@ -872,13 +826,20 @@ const Scene6Finale: React.FC<CustomerMotionProps> = ({ title, theme }) => {
   const digitY = interpolate(flipProg, [0, 1], [0, -104]);
   const burst = spring({ fps, frame: frame - 18, config: { damping: 16, stiffness: 90 } });
 
+  const bg = darkMode ? pal.deep : "#FCFAF7";
+  const fg = darkMode ? "#FFFFFF" : "#0F172A";
+  const sub = darkMode ? "rgba(255,255,255,0.72)" : "#64748B";
+
   return (
-    <AbsoluteFill style={{ backgroundColor: "#FCFAF7", justifyContent: "center", alignItems: "center", padding: 52, overflow: "hidden" }}>
-      {/* Celebratory radiating sparkles on 6 -> 7 flip */}
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => {
+    <AbsoluteFill style={{ backgroundColor: bg, justifyContent: "center", alignItems: "center", padding: 52, overflow: "hidden" }}>
+      {darkMode && (
+        <div style={{ position: "absolute", width: 650, height: 650, borderRadius: "50%", background: `radial-gradient(circle, ${pal.accent}42 0%, transparent 70%)`, filter: "blur(65px)" }} />
+      )}
+
+      {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg, i) => {
         const rad = (deg * Math.PI) / 180;
-        const dist = interpolate(burst, [0, 1], [40, 240 + (i % 2) * 55]);
-        const op = interpolate(frame, [18, 30, 72], [0, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        const dist = interpolate(burst, [0, 1], [35, 250 + (i % 3) * 55]);
+        const op = interpolate(frame, [18, 30, 74], [0, 0.9, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
         return (
           <div
             key={deg}
@@ -886,10 +847,10 @@ const Scene6Finale: React.FC<CustomerMotionProps> = ({ title, theme }) => {
               position: "absolute",
               left: 360 + Math.cos(rad) * dist - 6,
               top: 520 + Math.sin(rad) * dist - 6,
-              width: 12,
-              height: 12,
+              width: i % 2 === 0 ? 12 : 9,
+              height: i % 2 === 0 ? 12 : 9,
               borderRadius: i % 2 === 0 ? "50%" : 3,
-              backgroundColor: i % 2 === 0 ? pal.accent : "#F59E0B",
+              backgroundColor: i % 3 === 0 ? pal.accent : i % 3 === 1 ? "#FBBF24" : pal.soft,
               opacity: op,
               transform: `rotate(${frame * 4}deg)`,
             }}
@@ -897,19 +858,7 @@ const Scene6Finale: React.FC<CustomerMotionProps> = ({ title, theme }) => {
         );
       })}
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          fontFamily: "JakartaModern",
-          fontWeight: 900,
-          fontSize: 102,
-          color: "#0F172A",
-          letterSpacing: "-0.04em",
-          lineHeight: 1,
-          marginBottom: 20,
-        }}
-      >
+      <div style={{ display: "flex", alignItems: "center", fontFamily: "JakartaModern", fontWeight: 900, fontSize: 102, color: fg, letterSpacing: "-0.04em", lineHeight: 1, marginBottom: 20 }}>
         <span>202</span>
         <div style={{ height: 104, overflow: "hidden", display: "inline-flex", flexDirection: "column", color: pal.accent }}>
           <div style={{ transform: `translateY(${digitY}px)` }}>
@@ -920,51 +869,59 @@ const Scene6Finale: React.FC<CustomerMotionProps> = ({ title, theme }) => {
       </div>
 
       <div style={{ textAlign: "center" }}>
-        <MaskedLine
-          delay={10}
-          style={{
-            fontFamily: "PlayfairEditorial",
-            fontStyle: "italic",
-            fontWeight: 700,
-            fontSize: 56,
-            color: "#0F172A",
-            lineHeight: 1.1,
-          }}
-        >
+        <MaskedLine delay={10} style={{ fontFamily: "PlayfairEditorial", fontStyle: "italic", fontWeight: 700, fontSize: 56, color: fg, lineHeight: 1.1 }}>
           {title}
         </MaskedLine>
-        <MaskedLine
-          delay={18}
-          style={{
-            fontFamily: "JakartaModern",
-            fontWeight: 600,
-            fontSize: 22,
-            color: "#64748B",
-            marginTop: 14,
-          }}
-        >
+        <MaskedLine delay={18} style={{ fontFamily: "JakartaModern", fontWeight: 600, fontSize: 22, color: sub, marginTop: 14 }}>
           Que o próximo ano seja ainda mais especial
         </MaskedLine>
       </div>
 
-      <div
-        style={{
-          position: "absolute",
-          bottom: 84,
-          fontFamily: "JakartaModern",
-          fontWeight: 700,
-          fontSize: 20,
-          color: "#94A3B8",
-        }}
-      >
+      <div style={{ position: "absolute", bottom: 84, fontFamily: "JakartaModern", fontWeight: 700, fontSize: 20, color: darkMode ? "rgba(255,255,255,0.45)" : "#94A3B8" }}>
         nosso2026.timbas.app
       </div>
     </AbsoluteFill>
   );
 };
 
+// ============================================================================
+// MASTER DIRECTOR: COMPOSES 5 DISTINCT RANDOMIZED MOTION DESIGN TEMPLATES
+// ============================================================================
 export const CustomerMotionReel: React.FC<CustomerMotionProps> = (props) => {
   const { durationInFrames } = useVideoConfig();
+  const style: MotionStyleId = props.motionStyle || "editorial";
+
+  const renderOpener = () => {
+    if (style === "wrapped" || style === "revista") return <OpenerKineticSlam {...props} />;
+    if (style === "cinema" || style === "galaxia") return <OpenerVelvet {...props} />;
+    return <OpenerPearl {...props} />;
+  };
+
+  const renderMid1 = () => {
+    if (style === "wrapped") return <SceneBeatStack {...props} />;
+    if (style === "cinema") return <SceneCinemaDiptyque {...props} />;
+    if (style === "revista") return <SceneMagazineBento {...props} />;
+    if (style === "galaxia") return <SceneOrbitalRing {...props} />;
+    return <ScenePolaroids {...props} />;
+  };
+
+  const renderMid2 = () => {
+    if (style === "wrapped") return <SceneKineticFilmstrip {...props} />;
+    if (style === "cinema") return <ScenePolaroids {...props} />;
+    if (style === "revista") return <SceneCinemaDiptyque {...props} />;
+    if (style === "galaxia") return <SceneKineticFilmstrip {...props} />;
+    return <SceneMagazineBento {...props} />;
+  };
+
+  const renderMid3 = () => {
+    if (style === "wrapped") return <SceneOrbitalRing {...props} />;
+    if (style === "cinema") return <SceneMagazineBento {...props} />;
+    if (style === "revista") return <SceneBeatStack {...props} />;
+    if (style === "galaxia") return <SceneCinemaDiptyque {...props} />;
+    return <SceneBeatStack {...props} />;
+  };
+
+  const darkFinale = style === "wrapped" || style === "cinema" || style === "galaxia";
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#FCFAF7" }}>
@@ -981,22 +938,22 @@ export const CustomerMotionReel: React.FC<CustomerMotionProps> = (props) => {
         />
       )}
       <Sequence from={0} durationInFrames={74}>
-        <Scene1Opener {...props} />
+        {renderOpener()}
       </Sequence>
-      <Sequence from={68} durationInFrames={94}>
-        <Scene2Polaroids {...props} />
+      <Sequence from={68} durationInFrames={96}>
+        {renderMid1()}
       </Sequence>
-      <Sequence from={156} durationInFrames={102}>
-        <Scene3KineticFilmstrip {...props} />
+      <Sequence from={158} durationInFrames={102}>
+        {renderMid2()}
       </Sequence>
-      <Sequence from={252} durationInFrames={102}>
-        <Scene4BeatStack {...props} />
+      <Sequence from={254} durationInFrames={102}>
+        {renderMid3()}
       </Sequence>
-      <Sequence from={348} durationInFrames={106}>
-        <Scene5PhoneShowcase {...props} />
+      <Sequence from={350} durationInFrames={104}>
+        <ScenePhoneShowcase {...props} />
       </Sequence>
       <Sequence from={448} durationInFrames={92}>
-        <Scene6Finale {...props} />
+        <FinaleRoll {...props} darkMode={darkFinale} />
       </Sequence>
     </AbsoluteFill>
   );

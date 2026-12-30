@@ -4,8 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { renderMedia, selectComposition } from "@remotion/renderer";
-import { getSurprisePage, SurprisePageData } from "@/lib/surprise-store";
+import { getSurprisePage, MotionStyleId, SurprisePageData } from "@/lib/surprise-store";
 import { getMusicTrack } from "@/lib/music-tracks";
+import { verifyUnlockToken } from "@/lib/unlock-token";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -26,13 +27,16 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
       pageId?: string;
+      unlockToken?: string;
       override?: Partial<SurprisePageData>;
     };
 
     const pageId = (body.pageId || "").replace(/[^a-zA-Z0-9_-]/g, "");
     let page: SurprisePageData | null = null;
+    let authorized = false;
 
     if (pageId === "exemplo") {
+      authorized = true;
       page = {
         id: "exemplo",
         mode: body.override?.mode || "casal",
@@ -55,23 +59,40 @@ export async function POST(req: NextRequest) {
                 "/demo-fireworks.jpg",
               ],
         musicId: body.override?.musicId || "romance",
+        motionStyle: (body.override?.motionStyle as MotionStyleId) || "editorial",
+        motionSeed: typeof body.override?.motionSeed === "number" ? body.override.motionSeed : 2026,
         paid: true,
         createdAt: "2026-12-30T12:00:00.000Z",
       };
-    } else if (pageId) {
-      page = await getSurprisePage(pageId);
+    } else if (body.override && verifyUnlockToken(body.unlockToken, pageId)) {
+      // ZERO-STORAGE MODE: Photos come ephemerally from the user's browser, never saved to server disk!
+      authorized = true;
+      page = {
+        id: pageId,
+        mode: body.override.mode || "casal",
+        theme: body.override.theme || "romance",
+        title: (body.override.title || "Nosso 2026").slice(0, 60),
+        subtitle: (body.override.subtitle || "Nosso 2026").slice(0, 60),
+        startDate: (body.override.startDate || "").slice(0, 10),
+        message: (body.override.message || "").slice(0, 400),
+        photos: Array.isArray(body.override.photos) ? body.override.photos.slice(0, 8) : [],
+        musicId: body.override.musicId || "romance",
+        motionStyle: (body.override.motionStyle as MotionStyleId) || "editorial",
+        motionSeed: typeof body.override.motionSeed === "number" ? body.override.motionSeed : 2026,
+        paid: true,
+        createdAt: new Date().toISOString(),
+      };
+    } else if (pageId && !pageId.startsWith("local_")) {
+      const stored = await getSurprisePage(pageId);
+      if (stored && stored.paid) {
+        authorized = true;
+        page = stored;
+      }
     }
 
-    if (!page) {
+    if (!page || !authorized) {
       return NextResponse.json(
-        { error: "Página não encontrada para gerar o vídeo." },
-        { status: 404 }
-      );
-    }
-
-    if (!page.paid) {
-      return NextResponse.json(
-        { error: "Libere a página antes de baixar o vídeo em Motion Design." },
+        { error: "Libere a página antes de gerar o vídeo Motion Design em HD." },
         { status: 403 }
       );
     }
@@ -96,9 +117,12 @@ export async function POST(req: NextRequest) {
       startDate: page.startDate || "",
       musicFilename: track.filename,
       musicLabel: track.label,
+      motionStyle: page.motionStyle || "editorial",
+      motionSeed: page.motionSeed || 2026,
       photos: page.photos.slice(0, 8),
     };
 
+    // Ephemeral render: written only to /tmp, streamed straight back to browser, and wiped in finally!
     const mp4Buffer = await enqueueRender(async () => {
       const workDir = path.join(os.tmpdir(), `nosso2026-motion-${crypto.randomUUID()}`);
       await fs.mkdir(workDir, { recursive: true });

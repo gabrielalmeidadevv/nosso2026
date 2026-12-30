@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Player } from "@remotion/player";
 import QRCode from "qrcode";
 import confetti from "canvas-confetti";
-import { CustomerMotionReel } from "../../remotion/CustomerMotionReel";
+import {
+  CustomerMotionReel,
+  MOTION_STYLES,
+  MotionStyleId,
+  pickRandomMotion,
+} from "../../remotion/CustomerMotionReel";
 import {
   Check,
   Copy,
@@ -13,26 +19,41 @@ import {
   Film,
   Gift,
   Heart,
+  Link2,
   Loader2,
   Lock,
   MessageCircle,
   Music,
   Share2,
   ShieldCheck,
+  Shuffle,
   Sparkles,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { SurprisePageData, SurpriseTheme } from "@/lib/surprise-store";
+import {
+  getLocalPage,
+  getRenderedVideoBlob,
+  LocalVaultPage,
+  saveLocalPage,
+  saveRenderedVideoBlob,
+} from "@/lib/local-vault";
 import { AmbientHearts } from "@/components/AmbientHearts";
 import { PageDecorations } from "@/components/PageDecorations";
 import { getMusicTrack } from "@/lib/music-tracks";
-import { formatPriceBRL, PRODUCT_ORIGINAL_PRICE_LABEL, PRODUCT_PRICE_CENTS } from "@/lib/stripe";
+import {
+  formatPriceBRL,
+  PRODUCT_ORIGINAL_PRICE_LABEL,
+  PRODUCT_PRICE_CENTS,
+} from "@/lib/stripe";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 
 interface SurpriseViewerProps {
-  initialPage: SurprisePageData;
+  initialPage?: SurprisePageData;
+  localPageId?: string;
+  initialUnlockToken?: string;
   justUnlocked?: boolean;
 }
 
@@ -97,9 +118,19 @@ function computeElapsed(dateStr: string, now: Date) {
   };
 }
 
-export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProps) {
-  const [page, setPage] = useState<SurprisePageData>(initialPage);
-  const [opened, setOpened] = useState(!initialPage.paid || Boolean(justUnlocked) || initialPage.id === "exemplo");
+export function SurpriseViewer({
+  initialPage,
+  localPageId,
+  initialUnlockToken,
+  justUnlocked,
+}: SurpriseViewerProps) {
+  const [page, setPage] = useState<LocalVaultPage | null>(
+    initialPage ? { ...initialPage, unlockToken: initialUnlockToken } : null
+  );
+  const [loadingLocal, setLoadingLocal] = useState(Boolean(localPageId && !initialPage));
+  const [opened, setOpened] = useState(
+    !initialPage?.paid || Boolean(justUnlocked) || initialPage?.id === "exemplo" || Boolean(localPageId)
+  );
   const [photoIndex, setPhotoIndex] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -116,6 +147,10 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   const [videoProgress, setVideoProgress] = useState(0);
   const [videoStageLabel, setVideoStageLabel] = useState("");
   const [videoError, setVideoError] = useState<string | null>(null);
+  const [cachedVideoUrl, setCachedVideoUrl] = useState<string | null>(null);
+  const [cachedVideoBlob, setCachedVideoBlob] = useState<Blob | null>(null);
+  const [publishingLink, setPublishingLink] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -124,14 +159,143 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
     setMounted(true);
   }, []);
 
+  // Hydrate 100% browser-only local page from IndexedDB
+  useEffect(() => {
+    if (!localPageId) return;
+    let active = true;
+    (async () => {
+      const local = await getLocalPage(localPageId);
+      if (!active) return;
+      if (local) {
+        let updated = local;
+        if (initialUnlockToken && (!local.paid || local.unlockToken !== initialUnlockToken)) {
+          updated = { ...local, paid: true, unlockToken: initialUnlockToken };
+          await saveLocalPage(updated).catch(() => {});
+        }
+        setPage(updated);
+        if (justUnlocked) {
+          setShareModalOpen(true);
+        }
+        // Check if this browser already has the rendered MP4 video mounted locally!
+        const videoKey = `${updated.id}-${updated.motionStyle || "editorial"}-${updated.motionSeed || 2026}`;
+        const existingBlob = await getRenderedVideoBlob(videoKey);
+        if (active && existingBlob) {
+          setCachedVideoBlob(existingBlob);
+          setCachedVideoUrl(URL.createObjectURL(existingBlob));
+        }
+      }
+      setLoadingLocal(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [localPageId, initialUnlockToken, justUnlocked]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!page || page.photos.length <= 1 || renderingVideo) return;
+    const id = setInterval(() => {
+      setPhotoIndex((p) => (p + 1) % page.photos.length);
+    }, 4400);
+    return () => clearInterval(id);
+  }, [page?.photos.length, renderingVideo]);
+
+  useEffect(() => {
+    if (justUnlocked && page) {
+      confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } });
+      trackMetaEvent("Purchase", {
+        value: PRODUCT_PRICE_CENTS / 100,
+        currency: "BRL",
+        content_name: page.title,
+        content_type: "product",
+      });
+    }
+  }, [justUnlocked, page?.title]);
+
+  const publicShareId = page?.id.startsWith("local_") ? page.sharedId : page?.id;
+
+  const shareUrl =
+    typeof window !== "undefined" && publicShareId
+      ? `${window.location.origin}/p/${publicShareId}`
+      : publicShareId
+      ? `https://nosso2026.timbas.app/p/${publicShareId}`
+      : "";
+
+  useEffect(() => {
+    if (!page?.paid || !shareUrl || typeof window === "undefined") {
+      setQrDataUrl(null);
+      return;
+    }
+    QRCode.toDataURL(shareUrl, {
+      width: 480,
+      margin: 2,
+      color: { dark: "#09090f", light: "#ffffff" },
+    })
+      .then(setQrDataUrl)
+      .catch(() => {});
+  }, [page?.paid, shareUrl]);
+
+  const elapsed = useMemo(
+    () => (mounted && page ? computeElapsed(page.startDate, now) : null),
+    [mounted, page?.startDate, now]
+  );
+
+  if (loadingLocal) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B090F] px-4 text-white">
+        <Loader2 className="h-8 w-8 animate-spin text-rose-400" />
+        <p className="mt-3 text-xs font-bold text-white/70">Carregando sua surpresa do navegador...</p>
+      </div>
+    );
+  }
+
+  if (!page) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090f] px-4 text-center text-white">
+        <h1 className="text-2xl font-extrabold">Surpresa não encontrada neste navegador</h1>
+        <p className="mt-2 max-w-sm text-sm text-white/70">
+          Por privacidade, suas fotos ficam salvas apenas no navegador onde foram criadas.
+        </p>
+        <Link
+          href="/"
+          className="mt-6 rounded-xl bg-[#25D366] px-5 py-3 text-sm font-extrabold text-slate-950"
+        >
+          Criar uma nova surpresa agora
+        </Link>
+      </div>
+    );
+  }
+
   const theme = THEME_STYLES[page.theme || "romance"];
   const activeTrack = getMusicTrack(page.musicId);
   const isExemplo = page.id === "exemplo";
+  const isLocalOnly = page.id.startsWith("local_");
   const priceLabel = formatPriceBRL(PRODUCT_PRICE_CENTS);
-  const elapsed = useMemo(
-    () => (mounted ? computeElapsed(page.startDate, now) : null),
-    [mounted, page.startDate, now]
-  );
+  const activeMotionMeta =
+    MOTION_STYLES.find((s) => s.id === (page.motionStyle || "editorial")) || MOTION_STYLES[0];
+
+  const handleShuffleMotion = async () => {
+    const next = pickRandomMotion(page.motionStyle);
+    const updated: LocalVaultPage = {
+      ...page,
+      motionStyle: next.motionStyle,
+      motionSeed: next.motionSeed,
+    };
+    setPage(updated);
+    // Clear cached MP4 blob since animation style changed
+    if (cachedVideoUrl) {
+      URL.revokeObjectURL(cachedVideoUrl);
+      setCachedVideoUrl(null);
+      setCachedVideoBlob(null);
+    }
+    if (isLocalOnly) {
+      await saveLocalPage(updated).catch(() => {});
+    }
+  };
 
   const applyDemoPreset = (preset: "casal" | "amigos" | "familia" | "virada") => {
     const configs = {
@@ -139,6 +303,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         mode: "casal" as const,
         theme: "romance" as const,
         musicId: "romance",
+        motionStyle: "editorial" as MotionStyleId,
         title: "Gabriel & Carol",
         subtitle: "História de Amor",
         message: "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
@@ -155,6 +320,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         mode: "amigos" as const,
         theme: "aurora" as const,
         musicId: "amizade",
+        motionStyle: "wrapped" as MotionStyleId,
         title: "Turma de Milhões",
         subtitle: "Amizade Verdadeira",
         message: "Que 2027 traga ainda mais risadas e histórias juntos.",
@@ -171,6 +337,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         mode: "familia" as const,
         theme: "dourado" as const,
         musicId: "familia",
+        motionStyle: "cinema" as MotionStyleId,
         title: "Nossa Família",
         subtitle: "Gratidão 2026",
         message: "O melhor lugar do mundo sempre vai ser ao lado de vocês.",
@@ -187,6 +354,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         mode: "familia" as const,
         theme: "noite" as const,
         musicId: "virada",
+        motionStyle: "galaxia" as MotionStyleId,
         title: "Feliz 2027!",
         subtitle: "Virada Inesquecível",
         message: "Brindando tudo o que vivemos juntos neste ano incrível.",
@@ -201,7 +369,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       },
     };
     const next = configs[preset];
-    setPage((p) => ({ ...p, ...next }));
+    setPage((p) => (p ? { ...p, ...next, motionSeed: Math.floor(Math.random() * 8999) + 1000 } : p));
     setPhotoIndex(0);
     if (musicPlaying && audioRef.current) {
       const nextTrack = getMusicTrack(next.musicId);
@@ -209,43 +377,6 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       audioRef.current.play().catch(() => {});
     }
   };
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (page.photos.length <= 1 || renderingVideo) return;
-    const id = setInterval(() => {
-      setPhotoIndex((p) => (p + 1) % page.photos.length);
-    }, 4400);
-    return () => clearInterval(id);
-  }, [page.photos.length, renderingVideo]);
-
-  useEffect(() => {
-    if (justUnlocked) {
-      confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } });
-      trackMetaEvent("Purchase", {
-        value: PRODUCT_PRICE_CENTS / 100,
-        currency: "BRL",
-        content_name: page.title,
-        content_type: "product",
-      });
-    }
-  }, [justUnlocked, page.title]);
-
-  useEffect(() => {
-    if (!page.paid || typeof window === "undefined") return;
-    const url = `${window.location.origin}/p/${page.id}`;
-    QRCode.toDataURL(url, {
-      width: 480,
-      margin: 2,
-      color: { dark: "#09090f", light: "#ffffff" },
-    })
-      .then(setQrDataUrl)
-      .catch(() => {});
-  }, [page.paid, page.id]);
 
   const handleOpenGift = () => {
     setOpened(true);
@@ -314,7 +445,15 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       });
       const data = await res.json();
       if (data.valid) {
-        setPage((prev) => ({ ...prev, paid: true }));
+        const updated: LocalVaultPage = {
+          ...page,
+          paid: true,
+          unlockToken: data.unlockToken || page.unlockToken,
+        };
+        setPage(updated);
+        if (isLocalOnly) {
+          await saveLocalPage(updated).catch(() => {});
+        }
         setShareModalOpen(true);
         confetti({ particleCount: 100, spread: 75, origin: { y: 0.6 } });
       } else {
@@ -327,33 +466,33 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
     }
   };
 
-  const shareUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/p/${page.id}`
-      : `https://nosso2026.timbas.app/p/${page.id}`;
-
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      window.prompt("Copie o link da sua surpresa:", shareUrl);
-    }
+  const triggerBlobDownload = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "nosso-2026-motion.mp4";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
   const handleDownloadVideo = async () => {
     if (!page.paid || renderingVideo) return;
+
+    // Already mounted in user's browser? Download instantaneously with ZERO server load!
+    if (cachedVideoBlob) {
+      triggerBlobDownload(cachedVideoBlob);
+      return;
+    }
+
     let progressTimer: ReturnType<typeof setInterval> | null = null;
     try {
       setRenderingVideo(true);
       setVideoError(null);
-      setVideoProgress(12);
-      setVideoStageLabel("Renderizando Motion Design 2D personalizado...");
+      setVideoProgress(10);
+      setVideoStageLabel(`Renderizando estilo ${activeMotionMeta.label}...`);
 
-      // Smooth visual progress while server renders personalized Remotion MP4 (~15-30s)
       progressTimer = setInterval(() => {
-        setVideoProgress((p) => (p < 92 ? p + 4 : p));
+        setVideoProgress((p) => (p < 92 ? p + 3 : p));
       }, 1100);
 
       const res = await fetch("/api/render-video", {
@@ -361,7 +500,8 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           pageId: page.id,
-          override: isExemplo ? page : undefined,
+          unlockToken: page.unlockToken,
+          override: isExemplo || isLocalOnly ? page : undefined,
         }),
       });
       if (!res.ok) {
@@ -371,12 +511,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
 
       setVideoProgress(98);
       const mp4Blob = await res.blob();
-      const url = URL.createObjectURL(mp4Blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "nosso-2026-motion.mp4";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      // Store locally inside user's browser (server already deleted temp file!)
+      const videoKey = `${page.id}-${page.motionStyle || "editorial"}-${page.motionSeed || 2026}`;
+      await saveRenderedVideoBlob(videoKey, mp4Blob);
+      setCachedVideoBlob(mp4Blob);
+      setCachedVideoUrl(URL.createObjectURL(mp4Blob));
+
+      triggerBlobDownload(mp4Blob);
     } catch (err) {
       setVideoError(err instanceof Error ? err.message : "Erro ao gerar vídeo.");
     } finally {
@@ -384,6 +526,75 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       setRenderingVideo(false);
       setVideoStageLabel("");
       setVideoProgress(0);
+    }
+  };
+
+  const handleNativeShareVideo = async () => {
+    if (!cachedVideoBlob) return;
+    try {
+      const file = new File([cachedVideoBlob], "nosso-2026-motion.mp4", { type: "video/mp4" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: page.title,
+          text: `Fiz essa surpresa especial pra você ❤️`,
+        });
+        return;
+      }
+      triggerBlobDownload(cachedVideoBlob);
+    } catch {
+      // User canceled share dialog
+    }
+  };
+
+  const handlePublishShareLink = async () => {
+    if (!page.paid || !page.unlockToken || publishingLink) return;
+    setPublishingLink(true);
+    setPublishError(null);
+    try {
+      const res = await fetch("/api/pages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pageId: page.id,
+          unlockToken: page.unlockToken,
+          mode: page.mode,
+          theme: page.theme,
+          title: page.title,
+          subtitle: page.subtitle,
+          startDate: page.startDate,
+          message: page.message,
+          photos: page.photos,
+          musicId: page.musicId,
+          motionStyle: page.motionStyle,
+          motionSeed: page.motionSeed,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPublishError(data.error || "Erro ao gerar link.");
+        return;
+      }
+      const updated: LocalVaultPage = { ...page, sharedId: data.id };
+      setPage(updated);
+      if (isLocalOnly) {
+        await saveLocalPage(updated).catch(() => {});
+      }
+    } catch {
+      setPublishError("Erro de conexão ao gerar link.");
+    } finally {
+      setPublishingLink(false);
+    }
+  };
+
+  const handleCopyLink = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      window.prompt("Copie o link da sua surpresa:", shareUrl);
     }
   };
 
@@ -405,7 +616,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         <AmbientHearts mode={page.mode} theme={page.theme} />
       </div>
 
-      {/* Gift Envelope Opening Screen (Unlocks Music Autoplay on Mobile!) */}
+      {/* Gift Envelope Opening Screen */}
       <AnimatePresence>
         {!opened && (
           <motion.div
@@ -522,12 +733,12 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           </div>
         )}
 
-        {/* Clean Top Floating Bar: Music + Paid-only Share/Download Button */}
-        <div className="mb-4 flex w-full items-center justify-between gap-2">
+        {/* Top Floating Bar: Music + Paid-only Share/Download Button */}
+        <div className="mb-3 flex w-full items-center justify-between gap-2">
           <button
             type="button"
             onClick={toggleMusic}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/15"
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/15"
           >
             {musicPlaying ? (
               <Volume2 className="h-4 w-4 text-[#25D366]" />
@@ -561,11 +772,33 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           )}
         </div>
 
-        {/* Main 9:16 LIVE REMOTION 2D MOTION DESIGN PLAYER (Exact same video that downloads as MP4!) */}
+        {/* Randomized Animation Switcher Bar (Available on preview, local, and /p/exemplo!) */}
+        {(isExemplo || isLocalOnly || !page.paid) && (
+          <div className="mb-3 flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/35 px-3.5 py-2 backdrop-blur-md">
+            <div className="min-w-0 pr-2">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-white/55">
+                Estilo da animação
+              </p>
+              <p className="truncate text-xs font-extrabold text-white">
+                {activeMotionMeta.label}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleShuffleMotion}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-white/25"
+            >
+              <Shuffle className="h-3.5 w-3.5 text-[#25D366]" />
+              Sortear outro
+            </button>
+          </div>
+        )}
+
+        {/* Main 9:16 LIVE REMOTION 2D MOTION DESIGN PLAYER */}
         <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[32px] bg-slate-950 shadow-2xl ring-1 ring-white/20">
           {mounted ? (
             <Player
-              key={`${page.theme}-${page.mode}-${page.title}`}
+              key={`${page.theme}-${page.mode}-${page.title}-${page.motionStyle || "editorial"}-${page.motionSeed || 2026}`}
               component={CustomerMotionReel}
               inputProps={{
                 mode: page.mode,
@@ -576,6 +809,8 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
                 startDate: page.startDate || "",
                 musicFilename: activeTrack.filename,
                 musicLabel: activeTrack.label,
+                motionStyle: page.motionStyle || "editorial",
+                motionSeed: page.motionSeed || 2026,
                 photos: page.photos,
                 disableInternalAudio: true,
               }}
@@ -595,7 +830,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           )}
         </div>
 
-        {/* Live Real-Time Digit Counter Card (Outside photo so photo stays 100% pure!) */}
+        {/* Live Real-Time Digit Counter Card */}
         {elapsed && (
           <div className="mt-4 w-full rounded-3xl border border-white/15 bg-black/30 p-4 text-center backdrop-blur-md">
             <p className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] ${theme.accent}`}>
@@ -622,7 +857,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           </div>
         )}
 
-        {/* Mini Memory Strip (Tap any photo thumbnail!) */}
+        {/* Mini Memory Strip */}
         {page.photos.length > 1 && (
           <div className="mt-3 flex w-full justify-center gap-2 overflow-x-auto py-1">
             {page.photos.map((src, idx) => (
@@ -647,14 +882,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           <div className="mt-5 w-full rounded-3xl border border-white/15 bg-black/45 p-6 text-center shadow-2xl backdrop-blur-xl">
             <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${theme.chip}`}>
               <Sparkles className="h-3 w-3" />
-              Prévia gratuita pronta
+              Prévia gratuita pronta no seu navegador
             </span>
             <h2 className="mt-3 font-serif text-2xl font-bold italic text-white">
-              Libere para enviar sua surpresa
+              Libere para baixar e enviar
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-white/80">
-              Receba o <strong>link permanente com abertura de presente + QR Code</strong> e baixe o{" "}
-              <strong>vídeo HD com música</strong> para postar nos Stories.
+              Baixe o <strong>vídeo Motion Design 2D em HD com música</strong> direto no seu aparelho
+              (nada fica guardado no nosso servidor) e libere o envio com <strong>QR Code</strong>.
             </p>
 
             <div className="mt-3.5 flex items-baseline justify-center gap-2">
@@ -677,7 +912,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
                   Abrindo Pix / Cartão...
                 </>
               ) : (
-                <>Liberar Link + Vídeo por {priceLabel}</>
+                <>Liberar Vídeo HD + Link por {priceLabel}</>
               )}
             </button>
 
@@ -689,7 +924,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
 
             <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-white/60">
               <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
-              Stripe Brasil • Pix libera em segundos
+              Stripe Brasil • Privacidade total nas suas fotos
             </div>
 
             <div className="mt-3">
@@ -726,20 +961,20 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
 
         {/* Discreet Viral Footer */}
         <div className="mt-6 text-center">
-          <a
+          <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-4 py-1.5 text-[11px] font-semibold text-white/75 backdrop-blur-md transition hover:bg-white/15 hover:text-white"
           >
             <Music className="h-3 w-3 text-[#25D366]" />
             Criar uma surpresa como esta
-          </a>
+          </Link>
         </div>
       </div>
 
       {/* Paid-only Share & Download Modal */}
       {page.paid && shareModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-sm rounded-3xl border border-white/15 bg-[#12141d] p-6 text-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <div className="relative max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-3xl border border-white/15 bg-[#12141d] p-6 text-white shadow-2xl">
             <button
               type="button"
               onClick={() => setShareModalOpen(false)}
@@ -749,12 +984,13 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
               <X className="h-4 w-4" />
             </button>
 
-            <h3 className="text-lg font-extrabold">Enviar &amp; Baixar</h3>
+            <h3 className="text-lg font-extrabold">Seu Vídeo &amp; Surpresa</h3>
             <p className="mt-1 text-xs text-white/65">
-              Envie o link da surpresa ou baixe o vídeo HD com sua música escolhida.
+              O vídeo é gerado na hora, devolvido direto pro seu navegador e apagado do servidor.
             </p>
 
             <div className="mt-4 space-y-2.5">
+              {/* Primary: Render/Download MP4 kept mounted in browser */}
               <button
                 type="button"
                 onClick={handleDownloadVideo}
@@ -766,54 +1002,115 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
                     <Loader2 className="h-4 w-4 animate-spin" />
                     {videoStageLabel || "Gerando vídeo..."} {videoProgress}%
                   </>
+                ) : cachedVideoBlob ? (
+                  <>
+                    <Download className="h-4 w-4" />
+                    Baixar Vídeo HD salvo ({activeMotionMeta.label})
+                  </>
                 ) : (
                   <>
                     <Film className="h-4 w-4" />
-                    Baixar Vídeo HD ({activeTrack.label})
+                    Gerar &amp; Baixar Vídeo HD ({activeTrack.label})
                   </>
                 )}
               </button>
+
+              {cachedVideoUrl && (
+                <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3">
+                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
+                    <Check className="h-3.5 w-3.5" />
+                    Vídeo montado no seu navegador (0 bytes no servidor)
+                  </p>
+                  <video
+                    src={cachedVideoUrl}
+                    controls
+                    playsInline
+                    className="mx-auto max-h-52 rounded-xl bg-black"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleNativeShareVideo}
+                    className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-white text-xs font-extrabold text-slate-950 hover:bg-white/90"
+                  >
+                    <MessageCircle className="h-4 w-4 text-[#128C7E]" />
+                    Mandar Vídeo direto no WhatsApp
+                  </button>
+                </div>
+              )}
+
               {videoError && (
                 <p className="text-center text-xs font-semibold text-red-300">{videoError}</p>
               )}
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20"
-                >
-                  {copied ? <Check className="h-4 w-4 text-[#25D366]" /> : <Copy className="h-4 w-4" />}
-                  {copied ? "Copiado!" : "Copiar link"}
-                </button>
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    `Fiz uma surpresa especial pra você ❤️ Abre com som: ${shareUrl}`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-slate-950 hover:bg-white/90"
-                >
-                  <MessageCircle className="h-4 w-4 text-[#128C7E]" />
-                  WhatsApp
-                </a>
-              </div>
+              {/* Optional: On-Demand Shareable Link + QR Code for sending to another phone */}
+              {shareUrl ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleCopyLink}
+                      className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20"
+                    >
+                      {copied ? <Check className="h-4 w-4 text-[#25D366]" /> : <Copy className="h-4 w-4" />}
+                      {copied ? "Copiado!" : "Copiar link"}
+                    </button>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(
+                        `Fiz uma surpresa especial pra você ❤️ Abre com som: ${shareUrl}`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-slate-950 hover:bg-white/90"
+                    >
+                      <MessageCircle className="h-4 w-4 text-[#128C7E]" />
+                      Enviar link
+                    </a>
+                  </div>
 
-              {qrDataUrl && (
-                <div className="mt-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-center">
-                  <img
-                    src={qrDataUrl}
-                    alt="QR Code"
-                    className="mx-auto h-32 w-32 rounded-xl bg-white p-1.5"
-                  />
-                  <a
-                    href={qrDataUrl}
-                    download={`qrcode-${page.id}.png`}
-                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:underline"
+                  {qrDataUrl && (
+                    <div className="mt-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-center">
+                      <img
+                        src={qrDataUrl}
+                        alt="QR Code"
+                        className="mx-auto h-32 w-32 rounded-xl bg-white p-1.5"
+                      />
+                      <a
+                        href={qrDataUrl}
+                        download={`qrcode-${publicShareId}.png`}
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:underline"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Baixar QR Code
+                      </a>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-center">
+                  <p className="text-[11px] text-white/70">
+                    Quer enviar também o link da página + QR Code para outra pessoa abrir no celular dela?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handlePublishShareLink}
+                    disabled={publishingLink}
+                    className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 text-xs font-extrabold text-white transition hover:bg-white/20 disabled:opacity-60"
                   >
-                    <Download className="h-3.5 w-3.5" />
-                    Baixar QR Code
-                  </a>
+                    {publishingLink ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Gerando link + QR Code...
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-3.5 w-3.5 text-emerald-300" />
+                        Gerar Link + QR Code temporário
+                      </>
+                    )}
+                  </button>
+                  {publishError && (
+                    <p className="mt-1.5 text-[11px] font-semibold text-red-300">{publishError}</p>
+                  )}
                 </div>
               )}
             </div>
