@@ -535,10 +535,10 @@ export function Nosso2026Creator() {
                           photos: currentHero.photos,
                           disableInternalAudio: true,
                         }}
-                        durationInFrames={540}
+                        durationInFrames={360}
                         compositionWidth={720}
                         compositionHeight={1280}
-                        fps={30}
+                        fps={24}
                         autoPlay
                         loop
                         style={{ width: "100%", height: "100%" }}
@@ -1005,10 +1005,10 @@ export function Nosso2026Creator() {
                           photos: builderPhotos,
                           disableInternalAudio: true,
                         }}
-                        durationInFrames={540}
+                        durationInFrames={360}
                         compositionWidth={720}
                         compositionHeight={1280}
-                        fps={30}
+                        fps={24}
                         autoPlay
                         loop
                         controls

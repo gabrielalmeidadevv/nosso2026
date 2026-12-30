@@ -144,9 +144,9 @@ const OpenerPearl: React.FC<CustomerMotionProps> = ({ mode, theme, title, subtit
   const pal = PALETTES[theme] || PALETTES.romance;
   const isLove = mode === "casal" || theme === "romance";
 
-  const drawProg = interpolate(frame, [4, 40], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const drawProg = interpolate(frame, [3, 30], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const badgePop = spring({ fps, frame: frame - 2, config: { damping: 13, stiffness: 180 } });
-  const wipe = spring({ fps, frame: frame - 54, config: { damping: 18, stiffness: 120 } });
+  const wipe = spring({ fps, frame: frame - 39, config: { damping: 18, stiffness: 135 } });
   const circle = interpolate(wipe, [0, 1], [0, 1850]);
 
   return (
@@ -228,10 +228,10 @@ const OpenerKineticSlam: React.FC<CustomerMotionProps> = ({ theme, title, subtit
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
 
-  const band1 = interpolate(frame, [0, 74], [-180, 120]);
-  const band2 = interpolate(frame, [0, 74], [140, -180]);
-  const slam = spring({ fps, frame: frame - 6, config: { damping: 11, stiffness: 190, mass: 0.7 } });
-  const wipeX = interpolate(frame, [56, 74], [-900, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const band1 = interpolate(frame, [0, 54], [-180, 120]);
+  const band2 = interpolate(frame, [0, 54], [140, -180]);
+  const slam = spring({ fps, frame: frame - 4, config: { damping: 11, stiffness: 190, mass: 0.7 } });
+  const wipeX = interpolate(frame, [40, 54], [-900, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
     <AbsoluteFill style={{ backgroundColor: pal.deep, justifyContent: "center", alignItems: "center", overflow: "hidden", padding: 48 }}>
@@ -276,7 +276,7 @@ const OpenerKineticSlam: React.FC<CustomerMotionProps> = ({ theme, title, subtit
           inset: -200,
           backgroundColor: pal.accent,
           transform: `translateX(${wipeX}px) skewX(-14deg)`,
-          opacity: frame > 55 ? 1 : 0,
+          opacity: frame > 39 ? 1 : 0,
           zIndex: 30,
         }}
       />
@@ -290,8 +290,8 @@ const OpenerVelvet: React.FC<CustomerMotionProps> = ({ theme, title, subtitle, p
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
 
-  const ring = spring({ fps, frame: frame - 4, config: { damping: 14, stiffness: 120 } });
-  const fadeOut = interpolate(frame, [60, 74], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const ring = spring({ fps, frame: frame - 3, config: { damping: 14, stiffness: 125 } });
+  const fadeOut = interpolate(frame, [44, 54], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
     <AbsoluteFill style={{ backgroundColor: pal.dark, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: fadeOut }}>
@@ -351,13 +351,13 @@ const ScenePolaroids: React.FC<CustomerMotionProps> = ({ photos, theme, title, m
   const flip = motionSeed % 2 === 0 ? -1 : 1;
 
   const slots = [
-    { src: pickPhoto(photos, 0, motionSeed), x: -158 * flip, y: -102, rot: -13 * flip, delay: 4 },
-    { src: pickPhoto(photos, 1, motionSeed), x: 162 * flip, y: -68, rot: 12 * flip, delay: 11 },
-    { src: pickPhoto(photos, 2, motionSeed), x: -142 * flip, y: 185, rot: -8 * flip, delay: 18 },
-    { src: pickPhoto(photos, 3, motionSeed), x: 148 * flip, y: 205, rot: 9 * flip, delay: 25 },
+    { src: pickPhoto(photos, 0, motionSeed), x: -158 * flip, y: -102, rot: -13 * flip, delay: 2 },
+    { src: pickPhoto(photos, 1, motionSeed), x: 162 * flip, y: -68, rot: 12 * flip, delay: 8 },
+    { src: pickPhoto(photos, 2, motionSeed), x: -142 * flip, y: 185, rot: -8 * flip, delay: 14 },
+    { src: pickPhoto(photos, 3, motionSeed), x: 148 * flip, y: 205, rot: 9 * flip, delay: 20 },
   ];
 
-  const exitOp = interpolate(frame, [82, 96], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const exitOp = interpolate(frame, [54, 64], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
     <AbsoluteFill style={{ backgroundColor: pal.dark, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
@@ -427,10 +427,10 @@ const SceneKineticFilmstrip: React.FC<CustomerMotionProps> = ({ photos, theme, m
   const pal = PALETTES[theme] || PALETTES.romance;
 
   const enter = spring({ fps, frame: frame - 2, config: { damping: 16, stiffness: 125 } });
-  const leftOffset = interpolate(frame, [0, 102], [-220, 45]);
-  const rightOffset = interpolate(frame, [0, 102], [110, -195]);
-  const watermarkX = interpolate(frame, [0, 102], [60, -140]);
-  const exitOp = interpolate(frame, [88, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const leftOffset = interpolate(frame, [0, 64], [-220, 45]);
+  const rightOffset = interpolate(frame, [0, 64], [110, -195]);
+  const watermarkX = interpolate(frame, [0, 64], [60, -140]);
+  const exitOp = interpolate(frame, [54, 64], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   const leftStrip = [pickPhoto(photos, 4, motionSeed), pickPhoto(photos, 1, motionSeed), pickPhoto(photos, 6, motionSeed)];
   const rightStrip = [pickPhoto(photos, 5, motionSeed), pickPhoto(photos, 2, motionSeed), pickPhoto(photos, 7, motionSeed)];
@@ -488,12 +488,12 @@ const SceneBeatStack: React.FC<CustomerMotionProps> = ({ photos, theme, motionSe
 
   const cards = [
     { src: pickPhoto(photos, 3, motionSeed), label: labels[0], start: 0, rot: -5 },
-    { src: pickPhoto(photos, 4, motionSeed), label: labels[1], start: 22, rot: 4 },
-    { src: pickPhoto(photos, 5, motionSeed), label: labels[2], start: 44, rot: -3.5 },
-    { src: pickPhoto(photos, 0, motionSeed), label: labels[3], start: 66, rot: 2 },
+    { src: pickPhoto(photos, 4, motionSeed), label: labels[1], start: 13, rot: 4 },
+    { src: pickPhoto(photos, 5, motionSeed), label: labels[2], start: 26, rot: -3.5 },
+    { src: pickPhoto(photos, 0, motionSeed), label: labels[3], start: 39, rot: 2 },
   ];
 
-  const exitOp = interpolate(frame, [90, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const exitOp = interpolate(frame, [54, 64], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#FCFAF7", justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
@@ -537,12 +537,12 @@ const SceneMagazineBento: React.FC<CustomerMotionProps> = ({ photos, theme, titl
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
 
-  const p0 = spring({ fps, frame: frame - 3, config: { damping: 14, stiffness: 150 } });
-  const p1 = spring({ fps, frame: frame - 11, config: { damping: 14, stiffness: 150 } });
-  const p2 = spring({ fps, frame: frame - 19, config: { damping: 14, stiffness: 150 } });
-  const p3 = spring({ fps, frame: frame - 27, config: { damping: 14, stiffness: 150 } });
-  const p4 = spring({ fps, frame: frame - 35, config: { damping: 14, stiffness: 150 } });
-  const exitOp = interpolate(frame, [88, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const p0 = spring({ fps, frame: frame - 2, config: { damping: 14, stiffness: 155 } });
+  const p1 = spring({ fps, frame: frame - 7, config: { damping: 14, stiffness: 155 } });
+  const p2 = spring({ fps, frame: frame - 12, config: { damping: 14, stiffness: 155 } });
+  const p3 = spring({ fps, frame: frame - 17, config: { damping: 14, stiffness: 155 } });
+  const p4 = spring({ fps, frame: frame - 22, config: { damping: 14, stiffness: 155 } });
+  const exitOp = interpolate(frame, [54, 64], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#FCFAF7", padding: "54px 30px", overflow: "hidden", opacity: exitOp }}>
@@ -596,11 +596,11 @@ const SceneOrbitalRing: React.FC<CustomerMotionProps> = ({ photos, theme, title,
   const pal = PALETTES[theme] || PALETTES.romance;
   const dir = motionSeed % 2 === 0 ? 1 : -1;
 
-  const enter = spring({ fps, frame: frame - 3, config: { damping: 14, stiffness: 120 } });
-  const exitOp = interpolate(frame, [88, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const enter = spring({ fps, frame: frame - 2, config: { damping: 14, stiffness: 125 } });
+  const exitOp = interpolate(frame, [54, 64], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   const orbitItems = [0, 1, 2, 3, 4].map((i) => {
-    const baseAngle = (i / 5) * Math.PI * 2 + (frame * 0.036 * dir);
+    const baseAngle = (i / 5) * Math.PI * 2 + (frame * 0.055 * dir);
     const x = Math.sin(baseAngle) * 235;
     const z = Math.cos(baseAngle); // -1 (back) to +1 (front)
     const y = Math.cos(baseAngle * 2) * 32 + (z * 75);
@@ -664,11 +664,11 @@ const SceneCinemaDiptyque: React.FC<CustomerMotionProps> = ({ photos, theme, mot
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
 
-  const open = spring({ fps, frame: frame - 3, config: { damping: 16, stiffness: 130 } });
-  const swap = interpolate(frame, [46, 60], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const panLeft = interpolate(frame, [0, 102], [-28, 28]);
-  const panRight = interpolate(frame, [0, 102], [28, -28]);
-  const exitOp = interpolate(frame, [88, 102], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const open = spring({ fps, frame: frame - 2, config: { damping: 16, stiffness: 135 } });
+  const swap = interpolate(frame, [26, 36], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const panLeft = interpolate(frame, [0, 64], [-28, 28]);
+  const panRight = interpolate(frame, [0, 64], [28, -28]);
+  const exitOp = interpolate(frame, [54, 64], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#08080C", padding: "58px 28px", justifyContent: "space-between", overflow: "hidden", opacity: exitOp }}>
@@ -728,8 +728,8 @@ const ScenePhoneShowcase: React.FC<CustomerMotionProps> = ({
   const rotX = interpolate(enter, [0, 1], [10, 0]);
   const ty = interpolate(enter, [0, 1], [190, 0]);
   const sc = interpolate(enter, [0, 1], [0.86, 1]);
-  const kb = interpolate(frame, [0, 106], [1.0, 1.09]);
-  const swapOp = interpolate(frame, [48, 64], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const kb = interpolate(frame, [0, 70], [1.0, 1.09]);
+  const swapOp = interpolate(frame, [30, 42], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   const hero1 = pickPhoto(photos, 0, 0);
   const hero2 = pickPhoto(photos, photos.length > 1 ? photos.length - 1 : 0, 0);
@@ -825,9 +825,9 @@ const FinaleRoll: React.FC<CustomerMotionProps & { darkMode: boolean }> = ({ tit
   const { fps } = useVideoConfig();
   const pal = PALETTES[theme] || PALETTES.romance;
 
-  const flipProg = spring({ fps, frame: frame - 14, config: { damping: 13, stiffness: 125 } });
+  const flipProg = spring({ fps, frame: frame - 9, config: { damping: 13, stiffness: 130 } });
   const digitY = interpolate(flipProg, [0, 1], [0, -104]);
-  const burst = spring({ fps, frame: frame - 18, config: { damping: 16, stiffness: 90 } });
+  const burst = spring({ fps, frame: frame - 13, config: { damping: 16, stiffness: 95 } });
 
   const bg = darkMode ? pal.deep : "#FCFAF7";
   const fg = darkMode ? "#FFFFFF" : "#0F172A";
@@ -940,22 +940,22 @@ export const CustomerMotionReel: React.FC<CustomerMotionProps> = (props) => {
           }
         />
       )}
-      <Sequence from={0} durationInFrames={74}>
+      <Sequence from={0} durationInFrames={54}>
         {renderOpener()}
       </Sequence>
-      <Sequence from={68} durationInFrames={96}>
+      <Sequence from={50} durationInFrames={64}>
         {renderMid1()}
       </Sequence>
-      <Sequence from={158} durationInFrames={102}>
+      <Sequence from={110} durationInFrames={64}>
         {renderMid2()}
       </Sequence>
-      <Sequence from={254} durationInFrames={102}>
+      <Sequence from={170} durationInFrames={64}>
         {renderMid3()}
       </Sequence>
-      <Sequence from={350} durationInFrames={104}>
+      <Sequence from={230} durationInFrames={70}>
         <ScenePhoneShowcase {...props} />
       </Sequence>
-      <Sequence from={448} durationInFrames={92}>
+      <Sequence from={296} durationInFrames={64}>
         <FinaleRoll {...props} darkMode={darkFinale} />
       </Sequence>
     </AbsoluteFill>

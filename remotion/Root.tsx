@@ -7,8 +7,8 @@ export const RemotionRoot: React.FC = () => {
     <Composition
       id="CustomerMotionReel"
       component={CustomerMotionReel}
-      durationInFrames={540}
-      fps={30}
+      durationInFrames={360}
+      fps={24}
       width={720}
       height={1280}
       defaultProps={{

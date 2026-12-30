@@ -81,6 +81,7 @@ export async function GET(req: NextRequest) {
         status: 200,
         headers: {
           "Content-Type": "video/mp4",
+          "Content-Length": String(mp4Buffer.byteLength),
           "Content-Disposition": 'attachment; filename="nosso-2026-motion.mp4"',
           "Cache-Control": "no-store",
         },
@@ -229,7 +230,7 @@ export async function POST(req: NextRequest) {
         const chromiumOptions = {
           disableWebSecurity: true,
           ignoreCertificateErrors: true,
-          gl: "swangle" as const,
+          gl: null as null,
         };
 
         const composition = await selectComposition({
@@ -249,12 +250,13 @@ export async function POST(req: NextRequest) {
           codec: "h264",
           pixelFormat: "yuv420p",
           imageFormat: "jpeg",
-          jpegQuality: 86,
-          x264Preset: "veryfast",
-          crf: 24,
+          jpegQuality: 84,
+          x264Preset: "ultrafast",
+          crf: 25,
+          scale: 0.75,
           outputLocation,
           inputProps,
-          concurrency: Math.min(2, Math.max(1, os.cpus().length)),
+          concurrency: Math.min(4, Math.max(2, os.cpus().length)),
           browserExecutable,
           timeoutInMilliseconds: 120000,
           chromiumOptions,
