@@ -25,7 +25,12 @@ export default async function SurprisePageRoute({
           subtitle: "Nosso 2026",
           startDate: "2024-08-12",
           message: "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
-          photos: ["/demo-couple.jpg", "/demo-friends.jpg"],
+          photos: [
+            "/demo-couple.jpg",
+            "/demo-cafe.jpg",
+            "/demo-friends.jpg",
+            "/demo-fireworks.jpg",
+          ],
           musicId: "tropical",
           paid: true,
           createdAt: "2026-12-30T12:00:00.000Z",

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { SurprisePageData, SurpriseTheme } from "@/lib/surprise-store";
 import { AmbientHearts } from "@/components/AmbientHearts";
+import { PageDecorations } from "@/components/PageDecorations";
 import { getMusicTrack } from "@/lib/music-tracks";
 import { formatPriceBRL, PRODUCT_ORIGINAL_PRICE_LABEL, PRODUCT_PRICE_CENTS } from "@/lib/stripe";
 import { trackMetaEvent } from "@/lib/meta-pixel";
@@ -133,7 +134,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         title: "Gabriel & Carol",
         subtitle: "História de Amor",
         message: "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
-        photos: ["/demo-couple.jpg", "/demo-friends.jpg"],
+        photos: ["/demo-couple.jpg", "/demo-cafe.jpg", "/demo-friends.jpg", "/demo-fireworks.jpg"],
       },
       amigos: {
         mode: "amigos" as const,
@@ -142,7 +143,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         title: "Turma de Milhões",
         subtitle: "Amizade Verdadeira",
         message: "Que 2027 traga ainda mais risadas e histórias juntos.",
-        photos: ["/demo-friends.jpg", "/demo-couple.jpg"],
+        photos: ["/demo-friends.jpg", "/demo-fireworks.jpg", "/demo-cafe.jpg", "/demo-couple.jpg"],
       },
       familia: {
         mode: "familia" as const,
@@ -151,7 +152,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         title: "Nossa Família",
         subtitle: "Gratidão 2026",
         message: "O melhor lugar do mundo sempre vai ser ao lado de vocês.",
-        photos: ["/demo-friends.jpg", "/demo-couple.jpg"],
+        photos: ["/demo-friends.jpg", "/demo-couple.jpg", "/demo-cafe.jpg", "/demo-fireworks.jpg"],
       },
       virada: {
         mode: "familia" as const,
@@ -160,7 +161,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         title: "Feliz 2027!",
         subtitle: "Virada Inesquecível",
         message: "Brindando tudo o que vivemos juntos neste ano incrível.",
-        photos: ["/demo-couple.jpg", "/demo-friends.jpg"],
+        photos: ["/demo-fireworks.jpg", "/demo-couple.jpg", "/demo-friends.jpg", "/demo-cafe.jpg"],
       },
     };
     const next = configs[preset];
@@ -380,6 +381,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       )}
       <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
       <div className="pointer-events-none fixed inset-0">
+        <PageDecorations mode={page.mode} theme={page.theme} />
         <AmbientHearts mode={page.mode} theme={page.theme} />
       </div>
 
@@ -418,23 +420,25 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         )}
       </AnimatePresence>
 
-      {/* Decorated Polaroid Memory Wall on Desktop Sides */}
+      {/* Decorated Polaroid Memory Wall with Ribbon Pins on Desktop Sides */}
       {page.photos.length > 0 && (
         <div className="pointer-events-none fixed inset-0 hidden items-center justify-between px-10 xl:px-20 lg:flex">
-          <div className="space-y-8">
+          <div className="space-y-8 pt-10">
             <motion.div
               animate={{ y: [0, -8, 0] }}
               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-              className="w-48 -rotate-6 overflow-hidden rounded-2xl bg-[#FCFAF7] p-2.5 pb-8 shadow-2xl"
+              className="relative w-48 -rotate-6 rounded-2xl bg-[#FCFAF7] p-2.5 pb-7 shadow-2xl"
             >
+              <div className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-2 rounded-sm bg-rose-400/80 shadow-xs" />
               <img src={page.photos[0]} alt="" className="aspect-[3/4] w-full rounded-xl object-cover" />
               <p className="mt-2 text-center font-serif text-xs italic text-slate-700">{page.title}</p>
             </motion.div>
             <motion.div
               animate={{ y: [0, 8, 0] }}
               transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-              className="ml-10 w-44 rotate-6 overflow-hidden rounded-2xl bg-[#FCFAF7] p-2.5 pb-8 shadow-2xl opacity-90"
+              className="relative ml-10 w-44 rotate-6 rounded-2xl bg-[#FCFAF7] p-2.5 pb-7 shadow-2xl opacity-95"
             >
+              <div className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 -rotate-3 rounded-sm bg-amber-300/85 shadow-xs" />
               <img
                 src={page.photos[1 % page.photos.length]}
                 alt=""
@@ -444,14 +448,15 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
             </motion.div>
           </div>
 
-          <div className="space-y-8">
+          <div className="space-y-8 pt-10">
             <motion.div
               animate={{ y: [0, 9, 0] }}
               transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut" }}
-              className="w-48 rotate-6 overflow-hidden rounded-2xl bg-[#FCFAF7] p-2.5 pb-8 shadow-2xl"
+              className="relative w-48 rotate-6 rounded-2xl bg-[#FCFAF7] p-2.5 pb-7 shadow-2xl"
             >
+              <div className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 -rotate-2 rounded-sm bg-rose-400/80 shadow-xs" />
               <img
-                src={page.photos[page.photos.length > 1 ? 1 : 0]}
+                src={page.photos[2 % page.photos.length]}
                 alt=""
                 className="aspect-[3/4] w-full rounded-xl object-cover"
               />
@@ -460,9 +465,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
             <motion.div
               animate={{ y: [0, -7, 0] }}
               transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
-              className="-ml-8 w-44 -rotate-6 overflow-hidden rounded-2xl bg-[#FCFAF7] p-2.5 pb-8 shadow-2xl opacity-90"
+              className="relative -ml-8 w-44 -rotate-6 rounded-2xl bg-[#FCFAF7] p-2.5 pb-7 shadow-2xl opacity-95"
             >
-              <img src={page.photos[0]} alt="" className="aspect-[3/4] w-full rounded-xl object-cover" />
+              <div className="absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-3 rounded-sm bg-emerald-400/80 shadow-xs" />
+              <img
+                src={page.photos[3 % page.photos.length]}
+                alt=""
+                className="aspect-[3/4] w-full rounded-xl object-cover"
+              />
               <p className="mt-2 text-center font-serif text-xs italic text-slate-700">Para sempre</p>
             </motion.div>
           </div>
