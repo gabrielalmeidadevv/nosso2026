@@ -126,9 +126,16 @@ export async function POST(req: NextRequest) {
     const mp4Buffer = await enqueueRender(async () => {
       const workDir = path.join(os.tmpdir(), `nosso2026-motion-${crypto.randomUUID()}`);
       await fs.mkdir(workDir, { recursive: true });
+      await fs.mkdir("/tmp/chromium-config", { recursive: true }).catch(() => {});
+      await fs.mkdir("/tmp/chromium-cache", { recursive: true }).catch(() => {});
       const outputLocation = path.join(workDir, "nosso-2026-motion.mp4");
 
       const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || null;
+      const chromiumOptions = {
+        disableWebSecurity: true,
+        ignoreCertificateErrors: true,
+        gl: "swangle" as const,
+      };
 
       try {
         const composition = await selectComposition({
@@ -136,10 +143,8 @@ export async function POST(req: NextRequest) {
           id: "CustomerMotionReel",
           inputProps,
           browserExecutable,
-          chromiumOptions: {
-            disableWebSecurity: true,
-            gl: "angle",
-          },
+          timeoutInMilliseconds: 90000,
+          chromiumOptions,
         });
 
         await renderMedia({
@@ -151,10 +156,8 @@ export async function POST(req: NextRequest) {
           inputProps,
           concurrency: 1,
           browserExecutable,
-          chromiumOptions: {
-            disableWebSecurity: true,
-            gl: "angle",
-          },
+          timeoutInMilliseconds: 90000,
+          chromiumOptions,
         });
 
         return await fs.readFile(outputLocation);

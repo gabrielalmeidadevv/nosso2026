@@ -33,8 +33,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
-RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs nextjs
-RUN mkdir -p /app/data/pages /tmp/remotion && chown -R nextjs:nodejs /app/data /tmp/remotion
+RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs -m -d /home/nextjs nextjs
+ENV HOME="/home/nextjs"
+ENV XDG_CONFIG_HOME="/tmp/chromium-config"
+ENV XDG_CACHE_HOME="/tmp/chromium-cache"
+RUN mkdir -p /app/data/pages /tmp/remotion /tmp/chromium-config /tmp/chromium-cache /home/nextjs/.config /home/nextjs/.cache \
+    && chown -R nextjs:nodejs /app/data /tmp/remotion /tmp/chromium-config /tmp/chromium-cache /home/nextjs
 
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
