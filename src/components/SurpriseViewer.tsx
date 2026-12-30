@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { SurprisePageData, SurpriseTheme } from "@/lib/surprise-store";
 import { AmbientHearts } from "@/components/AmbientHearts";
+import { getMusicTrack } from "@/lib/music-tracks";
 import { formatPriceBRL, PRODUCT_ORIGINAL_PRICE_LABEL, PRODUCT_PRICE_CENTS } from "@/lib/stripe";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 
@@ -115,6 +116,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   const storyCardRef = useRef<HTMLDivElement>(null);
 
   const theme = THEME_STYLES[page.theme || "aurora"];
+  const activeTrack = getMusicTrack(page.musicId);
   const isExemplo = page.id === "exemplo";
   const priceLabel = formatPriceBRL(PRODUCT_PRICE_CENTS);
   const elapsed = useMemo(() => computeElapsed(page.startDate, now), [page.startDate, now]);
@@ -295,6 +297,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       setVideoProgress(5);
 
       const formData = new FormData();
+      formData.append("musicId", page.musicId || "romance");
       // Always capture 6 smooth story frames cycling through user's photos
       const frameCount = Math.min(Math.max(totalSlides, 4), 6);
       for (let i = 0; i < frameCount; i++) {
@@ -348,7 +351,20 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
 
   return (
     <div className={`relative min-h-screen overflow-hidden bg-gradient-to-b ${theme.bg} px-4 py-8 text-white`}>
-      <audio ref={audioRef} src="/audio/recap-beat.mp3" loop preload="auto" />
+      <audio ref={audioRef} src={activeTrack.src} loop preload="auto" />
+
+      {/* Full-bleed Immersive Ambilight Backdrop blended with the active photo */}
+      {page.photos[photoIndex] && (
+        <img
+          src={page.photos[photoIndex]}
+          alt=""
+          className="pointer-events-none fixed inset-0 h-full w-full scale-125 object-cover opacity-45 blur-3xl transition-all duration-1000"
+        />
+      )}
+      <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-black/55 via-black/40 to-black/80" />
+      <div className="pointer-events-none fixed inset-0">
+        <AmbientHearts mode={page.mode} theme={page.theme} />
+      </div>
 
       {/* Ambient Glow */}
       <div className={`pointer-events-none fixed left-1/2 top-1/4 h-96 w-96 -translate-x-1/2 rounded-full ${theme.glow} blur-3xl`} />

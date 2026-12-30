@@ -9,6 +9,9 @@ import {
   Heart,
   Loader2,
   Lock,
+  Music,
+  Pause,
+  Play,
   QrCode,
   ShieldCheck,
   Trash2,
@@ -18,6 +21,7 @@ import {
 } from "lucide-react";
 import { compressImageFile } from "@/lib/compress-photo";
 import { SurpriseMode, SurpriseTheme } from "@/lib/surprise-store";
+import { MUSIC_TRACKS } from "@/lib/music-tracks";
 import { AmbientHearts } from "@/components/AmbientHearts";
 import { formatPriceBRL, PRODUCT_PRICE_CENTS } from "@/lib/stripe";
 import { trackMetaEvent } from "@/lib/meta-pixel";
@@ -39,9 +43,12 @@ export function Nosso2026Creator() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const demoVideoRef = useRef<HTMLVideoElement>(null);
+  const previewAudioRef = useRef<HTMLAudioElement>(null);
 
   const [mode, setMode] = useState<SurpriseMode>("casal");
   const [theme, setTheme] = useState<SurpriseTheme>("romance");
+  const [musicId, setMusicId] = useState<string>("romance");
+  const [playingPreviewMusic, setPlayingPreviewMusic] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
   const [message, setMessage] = useState("");
@@ -63,6 +70,18 @@ export function Nosso2026Creator() {
       demoVideoRef.current.play().catch(() => {});
     }
     setDemoMuted(nextMuted);
+  };
+
+  const toggleMusicPreview = (id: string, src: string) => {
+    const audio = previewAudioRef.current;
+    if (!audio) return;
+    if (playingPreviewMusic === id) {
+      audio.pause();
+      setPlayingPreviewMusic(null);
+    } else {
+      audio.src = src;
+      audio.play().then(() => setPlayingPreviewMusic(id)).catch(() => {});
+    }
   };
 
   const handlePhotosPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -112,7 +131,7 @@ export function Nosso2026Creator() {
           startDate,
           message: message.trim(),
           photos,
-          musicId: "tropical",
+          musicId,
         }),
       });
       const data = await res.json();
@@ -138,6 +157,7 @@ export function Nosso2026Creator() {
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
+      <audio ref={previewAudioRef} loop preload="none" />
       {/* Clean Editorial Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
@@ -337,6 +357,51 @@ export function Nosso2026Creator() {
                       {t.label}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* Music Picker with 1-click preview */}
+              <div>
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  6. Música da sua página e do vídeo
+                </label>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  {MUSIC_TRACKS.map((tr) => {
+                    const selected = musicId === tr.id;
+                    const isPlaying = playingPreviewMusic === tr.id;
+                    return (
+                      <div
+                        key={tr.id}
+                        onClick={() => setMusicId(tr.id)}
+                        className={`flex cursor-pointer items-center justify-between rounded-xl border px-3 py-2.5 transition ${
+                          selected
+                            ? "border-slate-900 bg-slate-900 text-white"
+                            : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <p className="truncate text-xs font-extrabold">{tr.label}</p>
+                          <p className={`truncate text-[10px] ${selected ? "text-white/75" : "text-slate-500"}`}>
+                            {tr.vibe}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            setMusicId(tr.id);
+                            toggleMusicPreview(tr.id, tr.src);
+                          }}
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                            selected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                          }`}
+                          aria-label={`Ouvir ${tr.label}`}
+                        >
+                          {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

@@ -5,14 +5,15 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
+import { getMusicTrack } from "@/lib/music-tracks";
 
 const execFileAsync = promisify(execFile);
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const SLIDE_DUR = 2.4; // seconds per card
-const FADE_DUR = 0.35; // transition duration
+const SLIDE_DUR = 3.6; // relaxed cinematic pacing per photo/card
+const FADE_DUR = 0.45; // smooth transition duration
 const TRANSITIONS = [
   "slideleft",
   "slideup",
@@ -54,7 +55,9 @@ export async function POST(req: NextRequest) {
       slidePaths.push(p);
     }
 
-    const audioPath = path.join(process.cwd(), "public", "audio", "recap-beat.mp3");
+    const musicId = String(formData.get("musicId") || "romance");
+    const track = getMusicTrack(musicId);
+    const audioPath = path.join(process.cwd(), "public", "audio", track.filename);
     let hasAudio = false;
     try {
       await fs.access(audioPath);
