@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import {
   Camera,
   Check,
+  Clock,
   Film,
   Heart,
   Loader2,
+  Lock,
   QrCode,
   ShieldCheck,
   Sparkles,
@@ -25,11 +27,11 @@ const MODES: { id: SurpriseMode; label: string; defaultSub: string }[] = [
   { id: "amigos", label: "Amigos 🥂", defaultSub: "Amizade de Milhões" },
 ];
 
-const THEMES: { id: SurpriseTheme; label: string; swatch: string }[] = [
-  { id: "romance", label: "Romance", swatch: "bg-rose-500" },
-  { id: "aurora", label: "Verde", swatch: "bg-[#25D366]" },
-  { id: "dourado", label: "Virada", swatch: "bg-amber-400" },
-  { id: "noite", label: "Noite", swatch: "bg-indigo-400" },
+const THEMES: { id: SurpriseTheme; label: string; swatch: string; grad: string }[] = [
+  { id: "romance", label: "Romance", swatch: "bg-rose-500", grad: "from-[#2d0c1e] via-[#1a0812] to-[#0e060b]" },
+  { id: "aurora", label: "Verde", swatch: "bg-[#25D366]", grad: "from-[#0c241d] via-[#071411] to-[#060d0b]" },
+  { id: "dourado", label: "Virada", swatch: "bg-amber-400", grad: "from-[#2a1f0a] via-[#171106] to-[#0d0a05]" },
+  { id: "noite", label: "Noite", swatch: "bg-indigo-400", grad: "from-[#171836] via-[#0a0b1a] to-[#060712]" },
 ];
 
 export function Nosso2026Creator() {
@@ -47,6 +49,8 @@ export function Nosso2026Creator() {
   const [error, setError] = useState<string | null>(null);
 
   const priceLabel = formatPriceBRL(PRODUCT_PRICE_CENTS);
+  const activeTheme = THEMES.find((t) => t.id === theme) || THEMES[0];
+  const activeMode = MODES.find((m) => m.id === mode) || MODES[0];
 
   const handlePhotosPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -84,7 +88,6 @@ export function Nosso2026Creator() {
 
     setSaving(true);
     try {
-      const modeObj = MODES.find((m) => m.id === mode);
       const res = await fetch("/api/pages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -92,7 +95,7 @@ export function Nosso2026Creator() {
           mode,
           theme,
           title: title.trim(),
-          subtitle: modeObj?.defaultSub || "Nosso 2026",
+          subtitle: activeMode.defaultSub,
           startDate,
           message: message.trim(),
           photos,
@@ -121,44 +124,72 @@ export function Nosso2026Creator() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090f] text-white">
+    <div className="min-h-screen bg-[#07080d] text-white">
+      {/* Top Trust Bar */}
+      <div className="bg-gradient-to-r from-rose-600 via-rose-500 to-emerald-500 px-4 py-1.5 text-center text-[11px] font-extrabold tracking-wide text-white">
+        ESPECIAL DE VIRADA • De {PRODUCT_ORIGINAL_PRICE_LABEL} por apenas {priceLabel} no Pix (pagamento único)
+      </div>
+
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#09090f]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <img src="/logo.jpg" alt="Nosso 2026" className="h-8 w-8 rounded-xl object-cover" />
-            <span className="text-base font-extrabold tracking-tight">
-              Nosso <span className="text-[#25D366]">2026</span>
-            </span>
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07080d]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <img src="/logo.jpg" alt="Nosso 2026" className="h-9 w-9 rounded-xl object-cover shadow" />
+            <div>
+              <span className="text-base font-extrabold tracking-tight">
+                Nosso <span className="text-[#25D366]">2026</span>
+              </span>
+              <p className="text-[10px] font-semibold text-white/55">nosso2026.timbas.app</p>
+            </div>
           </div>
-          <span className="rounded-full bg-[#25D366]/15 px-3 py-1 text-xs font-extrabold text-[#25D366]">
-            Prévia grátis • {priceLabel} no Pix
-          </span>
+
+          <a
+            href="#criar-agora"
+            className="rounded-xl bg-[#25D366] px-4 py-2 text-xs font-extrabold text-slate-950 shadow transition hover:bg-[#20bd5a]"
+          >
+            Criar por {priceLabel}
+          </a>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:pt-10">
         <div className="grid items-start gap-8 lg:grid-cols-12">
-          {/* Left: Hero + Instant 30-Second Form */}
-          <div className="lg:col-span-7">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3 py-1 text-xs font-extrabold text-rose-300">
+          {/* Left: Hero + Instant 30-Second Builder */}
+          <div id="criar-agora" className="lg:col-span-7">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/15 px-3 py-1 text-xs font-extrabold text-rose-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Pronto em 30 segundos direto no celular
-            </p>
+              Pronto em 30 segundos • Direto no navegador
+            </div>
 
-            <h1 className="mt-3 text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl">
-              Transforme suas fotos em uma página surpresa + vídeo com música.
+            <h1 className="mt-3 text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
+              Surpreenda quem você ama com fotos, música e vídeo 9:16.
             </h1>
 
             <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-              Escolha de <strong>1 a 6 fotos da galeria</strong>, veja a prévia ao vivo na hora e
-              libere o <strong>link com QR Code + vídeo 9:16 pros Stories</strong> por apenas{" "}
-              <strong className="text-[#25D366]">{priceLabel}</strong>.
+              Escolha <strong>1 a 6 fotos da galeria</strong>, veja a prévia ao vivo grátis na hora e
+              libere o <strong>link exclusivo + QR Code + vídeo HD</strong> para mandar no WhatsApp ou
+              postar nos Stories por apenas <strong className="text-[#25D366]">{priceLabel}</strong>.
             </p>
+
+            {/* Quick Trust Chips */}
+            <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold text-white/80">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">
+                <Lock className="h-3.5 w-3.5 text-[#25D366]" />
+                Pagamento seguro Stripe
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">
+                <Clock className="h-3.5 w-3.5 text-[#25D366]" />
+                Pix libera na hora
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">
+                <Check className="h-3.5 w-3.5 text-[#25D366]" />
+                Prévia grátis antes de pagar
+              </span>
+            </div>
 
             <form
               onSubmit={handleSubmit}
-              className="mt-6 space-y-4 rounded-3xl border border-white/15 bg-white/[0.04] p-5 shadow-2xl sm:p-6"
+              className="mt-5 space-y-4 rounded-3xl border border-white/15 bg-white/[0.04] p-5 shadow-2xl sm:p-6"
             >
               {/* Mode Selector */}
               <div>
@@ -185,11 +216,9 @@ export function Nosso2026Creator() {
 
               {/* Photo Picker */}
               <div>
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold uppercase tracking-wider text-white/65">
-                    2. Escolha de 1 a 6 fotos da galeria ({photos.length}/6)
-                  </label>
-                </div>
+                <label className="text-xs font-bold uppercase tracking-wider text-white/65">
+                  2. Escolha de 1 a 6 fotos da galeria ({photos.length}/6)
+                </label>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -225,7 +254,7 @@ export function Nosso2026Creator() {
                     type="button"
                     disabled={compressing}
                     onClick={() => fileInputRef.current?.click()}
-                    className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/25 bg-white/5 px-4 py-4 text-sm font-extrabold text-white transition hover:border-[#25D366] hover:bg-[#25D366]/10"
+                    className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#25D366]/50 bg-[#25D366]/5 px-4 py-4 text-sm font-extrabold text-white transition hover:border-[#25D366] hover:bg-[#25D366]/15"
                   >
                     {compressing ? (
                       <>
@@ -236,7 +265,7 @@ export function Nosso2026Creator() {
                       <>
                         <Camera className="h-5 w-5 text-[#25D366]" />
                         {photos.length === 0
-                          ? "Escolher fotos da galeria"
+                          ? "Escolher fotos da galeria agora"
                           : "Adicionar mais fotos"}
                       </>
                     )}
@@ -261,7 +290,7 @@ export function Nosso2026Creator() {
                 </div>
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-white/65">
-                    Data especial (opcional)
+                    Data especial (contador ao vivo)
                   </label>
                   <input
                     type="date"
@@ -320,7 +349,7 @@ export function Nosso2026Creator() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-6 py-4 text-base font-extrabold text-slate-950 shadow-lg transition hover:bg-[#20bd5a] disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-6 py-4 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-[#20bd5a] disabled:opacity-60"
               >
                 {saving ? (
                   <>
@@ -333,85 +362,138 @@ export function Nosso2026Creator() {
               </button>
 
               <p className="text-center text-[11px] text-white/55">
-                Você vê tudo pronto antes de pagar • Só {priceLabel} no Pix para liberar o link + vídeo HD
+                Você vê sua página funcionando antes de pagar • Só {priceLabel} no Pix pra liberar
               </p>
             </form>
           </div>
 
-          {/* Right: Visual Value Summary */}
-          <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-3xl border border-white/15 bg-gradient-to-br from-rose-950/60 via-slate-900 to-emerald-950/60 p-6">
+          {/* Right: Live Updating Phone Preview + Value Box */}
+          <div className="space-y-5 lg:col-span-5">
+            {/* Live Interactive Phone Mockup */}
+            <div className="mx-auto max-w-[300px] overflow-hidden rounded-[34px] border-[6px] border-white/15 bg-[#09090f] shadow-2xl">
+              <div className={`relative aspect-[9/15] w-full overflow-hidden bg-gradient-to-b ${activeTheme.grad} p-5 flex flex-col justify-between`}>
+                {photos[0] && (
+                  <img
+                    src={photos[0]}
+                    alt="Prévia ao vivo"
+                    className="absolute inset-0 h-full w-full object-cover opacity-80"
+                  />
+                )}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/85" />
+
+                <div className="relative z-10">
+                  <div className="mb-3 flex gap-1">
+                    <div className="h-1 flex-1 rounded-full bg-white" />
+                    <div className="h-1 flex-1 rounded-full bg-white/30" />
+                    <div className="h-1 flex-1 rounded-full bg-white/30" />
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-400 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                    <Heart className="h-2.5 w-2.5 fill-current" />
+                    {activeMode.defaultSub}
+                  </span>
+                  <p className="mt-2 text-2xl font-extrabold leading-tight text-white drop-shadow">
+                    {title.trim() || "Gabriel & Carol"}
+                  </p>
+                </div>
+
+                {!photos[0] && (
+                  <div className="relative z-10 my-auto flex flex-col items-center text-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-white/80 backdrop-blur-md">
+                      <Camera className="h-7 w-7" />
+                    </div>
+                    <p className="mt-2 text-xs font-bold text-white/80">
+                      Sua foto aparece aqui ao vivo
+                    </p>
+                  </div>
+                )}
+
+                <div className="relative z-10 space-y-2">
+                  <div className="rounded-xl border border-white/15 bg-black/50 p-2.5 text-[11px] font-semibold text-white/95 backdrop-blur-md">
+                    &quot;{message.trim() || "Obrigado por fazer 2026 ser o melhor ano da minha vida ❤️"}&quot;
+                  </div>
+                  <div className="rounded-xl border border-white/15 bg-black/60 p-2 text-center backdrop-blur-md">
+                    <p className="text-[9px] font-extrabold uppercase tracking-widest text-emerald-300">
+                      Compartilhando momentos há
+                    </p>
+                    <p className="text-[11px] font-extrabold text-white">
+                      2a 4m 18d • 19h 42m 10s
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* What you get card */}
+            <div className="rounded-3xl border border-white/15 bg-white/[0.04] p-5">
               <p className="text-xs font-extrabold uppercase tracking-widest text-[#25D366]">
-                O que você recebe por {priceLabel}
-              </p>
-              <p className="mt-1 text-xs text-white/65">
-                De <span className="line-through">{PRODUCT_ORIGINAL_PRICE_LABEL}</span> por{" "}
-                <strong className="text-white">{priceLabel}</strong> (pagamento único)
+                Tudo incluso por {priceLabel} (Pix ou Cartão)
               </p>
 
-              <div className="mt-5 space-y-3.5">
+              <div className="mt-4 space-y-3">
                 {[
                   {
                     icon: Heart,
-                    title: "Página Surpresa com link exclusivo",
-                    desc: "Abre direto no WhatsApp da pessoa com música, fotos e contador ao vivo.",
+                    title: "Página com link exclusivo que não expira",
+                    desc: "Abre direto no WhatsApp com música e contador ao vivo.",
                   },
                   {
                     icon: Film,
                     title: "Vídeo 9:16 HD com música",
-                    desc: "Pronto para baixar e postar nos Stories do Instagram ou Status do WhatsApp.",
+                    desc: "Pronto pra postar nos Stories do Instagram ou Status.",
                   },
                   {
                     icon: QrCode,
-                    title: "QR Code exclusivo",
-                    desc: "Baixe o QR Code pronto para mandar ou imprimir junto de um presente.",
+                    title: "QR Code exclusivo pra baixar",
+                    desc: "Mande no Zap ou imprima junto de um presente.",
                   },
                   {
                     icon: Users,
                     title: "Casal, Família ou Amigos",
-                    desc: "Funciona para namorado(a), mãe, filhos, amigos ou retrospectiva de viagem.",
+                    desc: "Sem baixar nenhum aplicativo.",
                   },
                 ].map((item) => (
                   <div key={item.title} className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#25D366]">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#25D366]">
                       <item.icon className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-sm font-extrabold text-white">{item.title}</p>
-                      <p className="text-xs leading-relaxed text-white/70">{item.desc}</p>
+                      <p className="text-xs font-extrabold text-white">{item.title}</p>
+                      <p className="text-[11px] text-white/65">{item.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-6 flex items-center gap-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-xs text-emerald-200">
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3.5 py-2.5 text-[11px] font-semibold text-emerald-200">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-[#25D366]" />
-                <span>Pagamento seguro via Pix ou Cartão na Stripe • Libera na hora</span>
+                Pagamento processado pela Stripe Brasil • Liberação imediata no Pix
               </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 text-center">
-              {[
-                { label: "30 seg", sub: "pra criar" },
-                { label: "Pix", sub: "libera na hora" },
-                { label: "HD 9:16", sub: "com música" },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
-                >
-                  <p className="text-base font-extrabold text-[#25D366]">{stat.label}</p>
-                  <p className="text-[11px] text-white/65">{stat.sub}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-center gap-2 text-xs text-white/50">
-              <Check className="h-3.5 w-3.5 text-[#25D366]" />
-              <span>Sem mensalidade • Sem app pra baixar</span>
             </div>
           </div>
         </div>
+
+        {/* Simple Trust FAQ */}
+        <section className="mt-14 grid gap-4 sm:grid-cols-3">
+          {[
+            {
+              q: "Precisa baixar algum aplicativo?",
+              a: "Não. Tudo funciona direto no navegador do seu celular em 30 segundos.",
+            },
+            {
+              q: "Como recebo depois de pagar os R$ 10?",
+              a: "Na mesma hora após o Pix a página libera o link permanente, o QR Code e o download do vídeo HD com música.",
+            },
+            {
+              q: "O link some depois?",
+              a: "Não! Sua página fica salva no servidor com link único para abrir quando quiser.",
+            },
+          ].map((faq) => (
+            <div key={faq.q} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <h2 className="text-sm font-extrabold text-white">{faq.q}</h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-white/70">{faq.a}</p>
+            </div>
+          ))}
+        </section>
       </main>
     </div>
   );
