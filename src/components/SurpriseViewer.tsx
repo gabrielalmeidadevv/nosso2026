@@ -17,10 +17,12 @@ import {
   Pause,
   Play,
   QrCode,
+  Share2,
   ShieldCheck,
   Sparkles,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { SurprisePageData, SurpriseTheme } from "@/lib/surprise-store";
 import { AmbientHearts } from "@/components/AmbientHearts";
@@ -106,6 +108,7 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [renderingVideo, setRenderingVideo] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
@@ -366,11 +369,52 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
         <AmbientHearts mode={page.mode} theme={page.theme} />
       </div>
 
+      {/* Decorated Side Polaroid Memory Frames on Desktop (zero empty void!) */}
+      {page.photos.length > 0 && (
+        <div className="pointer-events-none fixed inset-0 hidden items-center justify-between px-10 xl:px-20 lg:flex">
+          <div className="space-y-8">
+            <div className="w-48 -rotate-6 overflow-hidden rounded-2xl border-4 border-white/85 bg-white p-2 pb-6 shadow-2xl opacity-85">
+              <img
+                src={page.photos[0]}
+                alt=""
+                className="aspect-[3/4] w-full rounded-xl object-cover"
+              />
+            </div>
+            {page.photos[1 % page.photos.length] && (
+              <div className="ml-10 w-44 rotate-6 overflow-hidden rounded-2xl border-4 border-white/85 bg-white p-2 pb-6 shadow-2xl opacity-75">
+                <img
+                  src={page.photos[1 % page.photos.length]}
+                  alt=""
+                  className="aspect-[3/4] w-full rounded-xl object-cover"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-8">
+            <div className="w-48 rotate-6 overflow-hidden rounded-2xl border-4 border-white/85 bg-white p-2 pb-6 shadow-2xl opacity-85">
+              <img
+                src={page.photos[(page.photos.length > 1 ? 1 : 0)]}
+                alt=""
+                className="aspect-[3/4] w-full rounded-xl object-cover"
+              />
+            </div>
+            <div className="-ml-8 w-44 -rotate-6 overflow-hidden rounded-2xl border-4 border-white/85 bg-white p-2 pb-6 shadow-2xl opacity-75">
+              <img
+                src={page.photos[0]}
+                alt=""
+                className="aspect-[3/4] w-full rounded-xl object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Ambient Glow */}
       <div className={`pointer-events-none fixed left-1/2 top-1/4 h-96 w-96 -translate-x-1/2 rounded-full ${theme.glow} blur-3xl`} />
 
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center">
-        {/* Live Theme Switcher on /p/exemplo so visitors can preview Amor / Amizade / Família / Virada */}
+        {/* Live Theme Switcher on /p/exemplo */}
         {isExemplo && (
           <div className="mb-3 flex w-full items-center justify-between gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-md">
             {[
@@ -391,8 +435,8 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           </div>
         )}
 
-        {/* Top Music Toggle + Status */}
-        <div className="mb-4 flex w-full items-center justify-between">
+        {/* Clean Top Bar: Music + Paid-only Share/Download Button */}
+        <div className="mb-4 flex w-full items-center justify-between gap-2">
           <button
             type="button"
             onClick={toggleMusic}
@@ -403,14 +447,24 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           </button>
 
           {page.paid ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-bold text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Página oficial liberada
-            </span>
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-white/90"
+            >
+              <Share2 className="h-3.5 w-3.5 text-emerald-600" />
+              Compartilhar / Baixar
+            </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200">
-              Prévia grátis
-            </span>
+            <button
+              type="button"
+              onClick={handleUnlockCheckout}
+              disabled={checkoutLoading}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-[#20bd5a]"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              Liberar ({priceLabel})
+            </button>
           )}
         </div>
 
@@ -597,86 +651,103 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
               {couponError && <p className="mt-1 text-xs text-red-300">{couponError}</p>}
             </div>
           </div>
-        ) : (
-          <div className="mt-5 w-full space-y-3">
+        ) : null}
+
+        {/* Discreet bottom link */}
+        <div className="mt-5 text-center">
+          <a
+            href="/"
+            className="text-xs font-semibold text-white/60 transition hover:text-white"
+          >
+            Crie a sua em nosso2026.timbas.app
+          </a>
+        </div>
+      </div>
+
+      {/* Paid-only Share & Download Modal (keeps the Surprise Page 100% clean!) */}
+      {page.paid && shareModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-sm rounded-3xl border border-white/15 bg-[#11131b] p-6 text-white shadow-2xl">
             <button
               type="button"
-              onClick={handleDownloadVideo}
-              disabled={renderingVideo}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-[#20bd5a] disabled:opacity-75"
+              onClick={() => setShareModalOpen(false)}
+              aria-label="Fechar"
+              className="absolute right-4 top-4 rounded-full bg-white/10 p-1.5 text-white/75 hover:bg-white/20"
             >
-              {renderingVideo ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {videoStageLabel || "Gerando vídeo..."} {videoProgress}%
-                </>
-              ) : (
-                <>
-                  <Film className="h-4 w-4" />
-                  Baixar Vídeo com Música (Stories / Status)
-                </>
-              )}
+              <X className="h-4 w-4" />
             </button>
-            {videoError && (
-              <p className="text-center text-xs font-semibold text-red-300">{videoError}</p>
-            )}
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <h3 className="text-lg font-extrabold">Enviar &amp; Baixar</h3>
+            <p className="mt-1 text-xs text-white/65">
+              Escolha como enviar a surpresa ou baixe o vídeo pros Stories.
+            </p>
+
+            <div className="mt-4 space-y-2.5">
               <button
                 type="button"
-                onClick={handleCopyLink}
-                className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+                onClick={handleDownloadVideo}
+                disabled={renderingVideo}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-extrabold text-slate-950 transition hover:bg-[#20bd5a] disabled:opacity-75"
               >
-                {copied ? <Check className="h-4 w-4 text-[#25D366]" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Link copiado!" : "Copiar link"}
+                {renderingVideo ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {videoStageLabel || "Gerando vídeo..."} {videoProgress}%
+                  </>
+                ) : (
+                  <>
+                    <Film className="h-4 w-4" />
+                    Baixar Vídeo HD com Música
+                  </>
+                )}
               </button>
+              {videoError && (
+                <p className="text-center text-xs font-semibold text-red-300">{videoError}</p>
+              )}
 
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `Fiz uma surpresa pra você ❤️ Abre aqui: ${shareUrl}`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-slate-950 transition hover:bg-white/90"
-              >
-                <MessageCircle className="h-4 w-4 text-[#128C7E]" />
-                Mandar no WhatsApp
-              </a>
-            </div>
-
-            {qrDataUrl && (
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-center backdrop-blur-md">
-                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-white/85">
-                  <QrCode className="h-4 w-4 text-[#25D366]" />
-                  QR Code exclusivo da sua página
-                </div>
-                <img
-                  src={qrDataUrl}
-                  alt="QR Code"
-                  className="mx-auto mt-3 h-36 w-36 rounded-xl bg-white p-2"
-                />
-                <a
-                  href={qrDataUrl}
-                  download={`qrcode-${page.id}.png`}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25"
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20"
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  Baixar QR Code
+                  {copied ? <Check className="h-4 w-4 text-[#25D366]" /> : <Copy className="h-4 w-4" />}
+                  {copied ? "Copiado!" : "Copiar link"}
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `Fiz uma surpresa pra você ❤️ Abre aqui: ${shareUrl}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-slate-950 hover:bg-white/90"
+                >
+                  <MessageCircle className="h-4 w-4 text-[#128C7E]" />
+                  WhatsApp
                 </a>
               </div>
-            )}
 
-            <div className="pt-2 text-center">
-              <a
-                href="/"
-                className="text-xs font-bold text-white/70 underline underline-offset-2 hover:text-white"
-              >
-                Criar outra página surpresa
-              </a>
+              {qrDataUrl && (
+                <div className="mt-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-center">
+                  <img
+                    src={qrDataUrl}
+                    alt="QR Code"
+                    className="mx-auto h-32 w-32 rounded-xl bg-white p-1.5"
+                  />
+                  <a
+                    href={qrDataUrl}
+                    download={`qrcode-${page.id}.png`}
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:underline"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Baixar QR Code
+                  </a>
+                </div>
+              )}
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
