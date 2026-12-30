@@ -14,6 +14,8 @@ import {
 } from "../../remotion/CustomerMotionReel";
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Film,
@@ -22,6 +24,8 @@ import {
   Link2,
   Loader2,
   Lock,
+  Mail,
+  MailOpen,
   MessageCircle,
   Music,
   Pause,
@@ -32,7 +36,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { SurprisePageData, SurpriseTheme } from "@/lib/surprise-store";
+import { SurpriseMode, SurprisePageData, SurpriseTheme } from "@/lib/surprise-store";
 import {
   getLocalPage,
   getRenderedVideoBlob,
@@ -58,7 +62,7 @@ interface SurpriseViewerProps {
 
 const THEME_STYLES: Record<
   SurpriseTheme,
-  { bg: string; accent: string; chip: string; ring: string; bar: string }
+  { bg: string; accent: string; chip: string; ring: string; bar: string; confettiColors: string[] }
 > = {
   romance: {
     bg: "bg-[#0D070B]",
@@ -66,6 +70,7 @@ const THEME_STYLES: Record<
     chip: "bg-rose-500/15 text-rose-200 border-rose-400/25",
     ring: "ring-rose-400/20",
     bar: "bg-rose-400",
+    confettiColors: ["#fb7185", "#f43f5e", "#fda4af", "#fde68a", "#ffffff"],
   },
   aurora: {
     bg: "bg-[#060E0C]",
@@ -73,6 +78,7 @@ const THEME_STYLES: Record<
     chip: "bg-emerald-500/15 text-emerald-200 border-emerald-400/25",
     ring: "ring-emerald-400/20",
     bar: "bg-emerald-400",
+    confettiColors: ["#34d399", "#10b981", "#fde68a", "#38bdf8", "#ffffff"],
   },
   dourado: {
     bg: "bg-[#0E0B06]",
@@ -80,6 +86,7 @@ const THEME_STYLES: Record<
     chip: "bg-amber-400/15 text-amber-200 border-amber-300/25",
     ring: "ring-amber-300/20",
     bar: "bg-amber-300",
+    confettiColors: ["#fbbf24", "#f59e0b", "#fde68a", "#fb7185", "#ffffff"],
   },
   noite: {
     bg: "bg-[#070812]",
@@ -87,8 +94,133 @@ const THEME_STYLES: Record<
     chip: "bg-indigo-400/15 text-indigo-200 border-indigo-300/25",
     ring: "ring-indigo-400/20",
     bar: "bg-indigo-400",
+    confettiColors: ["#818cf8", "#fbbf24", "#38bdf8", "#f472b6", "#ffffff"],
   },
 };
+
+type OccasionNuance = {
+  counterLabel: string;
+  badges: string[];
+  secretTitle: string;
+  secretCta: string;
+  defaultSecretNote: string;
+  reactionCta: string;
+  reactionDone: string;
+  chapters: string[];
+  milestoneText: (totalDays: number) => string[];
+};
+
+function getOccasionNuance(mode: SurpriseMode, theme: SurpriseTheme): OccasionNuance {
+  if (theme === "noite") {
+    return {
+      counterLabel: "Nossa jornada até 2027",
+      badges: ["🎆 Rumo a 2027", "🥂 Brinde da Virada", "✨ Novos Sonhos", "🚀 Ano Incrível"],
+      secretTitle: "Cápsula da Virada 2027",
+      secretCta: "Abrir desejo secreto de 2027",
+      defaultSecretNote:
+        "Que 2027 seja o ano mais leve, próspero e inesquecível das nossas vidas. Obrigado por fazer parte de cada capítulo de 2026!",
+      reactionCta: "🎆 Soltar fogos de 2027",
+      reactionDone: "Fogos celebrando 2027!",
+      chapters: [
+        "Brinde inesquecível",
+        "Último pôr do sol",
+        "Noite de celebração",
+        "Memórias de 2026",
+        "Energia lá em cima",
+        "Bem-vindo 2027",
+        "Novos caminhos",
+        "Sempre juntos",
+      ],
+      milestoneText: (days) => [
+        `${days.toLocaleString("pt-BR")} dias vividos`,
+        `${Math.max(1, Math.floor(days / 7)).toLocaleString("pt-BR")} semanas de história`,
+        "Prontos para 2027",
+      ],
+    };
+  }
+
+  if (mode === "amigos" || theme === "aurora") {
+    return {
+      counterLabel: "Amizade firme há",
+      badges: ["🥂 Parceria de Milhões", "😂 Risada Garantida", "🤝 Fechamento Real", "✨ 2027 É Nosso"],
+      secretTitle: "Brinde Secreto da Amizade",
+      secretCta: "Abrir mensagem da turma",
+      defaultSecretNote:
+        "Amizade de verdade não precisa de filtro nem distância. Que 2027 traga ainda mais rolês lendários, conversas até tarde e risadas sem fim!",
+      reactionCta: "🥂 Fazer um brinde",
+      reactionDone: "Brinde enviado pra turma!",
+      chapters: [
+        "Resenha boa",
+        "Rolê inesquecível",
+        "Risada solta",
+        "Parceria fechada",
+        "Noite épica",
+        "Sempre presentes",
+        "História pra contar",
+        "Vem 2027",
+      ],
+      milestoneText: (days) => [
+        `${days.toLocaleString("pt-BR")} dias de parceria`,
+        `${Math.max(1, Math.floor(days / 7)).toLocaleString("pt-BR")} fins de semana juntos`,
+        "∞ risadas garantidas",
+      ],
+    };
+  }
+
+  if (mode === "familia" || theme === "dourado") {
+    return {
+      counterLabel: "Nosso laço de família há",
+      badges: ["🏡 Porto Seguro", "💛 Amor Incondicional", "🙏 Gratidão 2026", "✨ Bênçãos em 2027"],
+      secretTitle: "Carta de Gratidão da Família",
+      secretCta: "Abrir carta para nossa família",
+      defaultSecretNote:
+        "Não importa para onde a vida leve cada um, nosso porto seguro sempre será estar reunidos. Obrigado por todo amor, cuidado e apoio em 2026!",
+      reactionCta: "💛 Celebrar nossa família",
+      reactionDone: "Abraço enviado com carinho!",
+      chapters: [
+        "Mesa cheia",
+        "Abraço de casa",
+        "Domingo especial",
+        "Nossas raízes",
+        "União verdadeira",
+        "Gratidão eterna",
+        "Sorrisos em família",
+        "Bênçãos em 2027",
+      ],
+      milestoneText: (days) => [
+        `${days.toLocaleString("pt-BR")} dias de união`,
+        `${Math.max(1, Math.floor(days / 7)).toLocaleString("pt-BR")} domingos em família`,
+        "Amor que só cresce",
+      ],
+    };
+  }
+
+  return {
+    counterLabel: "Nossa história juntos há",
+    badges: ["❤️ Minha Pessoa Favorita", "✨ Alma Gêmea", "💫 Cumplicidade", "🥂 Rumo a 2027"],
+    secretTitle: "Carta Secreta para Você",
+    secretCta: "Abrir carta secreta de 2027",
+    defaultSecretNote:
+      "Se eu pudesse escolher de novo, escolheria você em todas as versões deste ano. Que 2027 seja feito dos nossos abraços, planos realizados e muito amor.",
+    reactionCta: "❤️ Enviar um carinho",
+    reactionDone: "Carinho enviado com amor!",
+    chapters: [
+      "Nosso olhar",
+      "Pôr do sol juntos",
+      "Nosso brinde",
+      "Pequenos momentos",
+      "Alegria compartilhada",
+      "Virada ao seu lado",
+      "Nosso abrigo",
+      "Para sempre nós",
+    ],
+    milestoneText: (days) => [
+      `${days.toLocaleString("pt-BR")} dias ao seu lado`,
+      `${(days * 24).toLocaleString("pt-BR")} horas de história`,
+      `${Math.max(1, Math.floor(days / 7)).toLocaleString("pt-BR")} fins de semana juntos`,
+    ],
+  };
+}
 
 function computeElapsed(dateStr: string, now: Date) {
   if (!dateStr) return null;
@@ -96,6 +228,8 @@ function computeElapsed(dateStr: string, now: Date) {
   if (parts.length !== 3) return null;
   const start = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
   if (isNaN(start.getTime()) || start > now) return null;
+
+  const totalDays = Math.max(1, Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
 
   let years = now.getFullYear() - start.getFullYear();
   let months = now.getMonth() - start.getMonth();
@@ -112,6 +246,7 @@ function computeElapsed(dateStr: string, now: Date) {
   }
 
   return {
+    totalDays,
     years,
     months,
     days,
@@ -119,6 +254,31 @@ function computeElapsed(dateStr: string, now: Date) {
     minutes: now.getMinutes(),
     seconds: now.getSeconds(),
   };
+}
+
+function computeNyeCountdown(now: Date) {
+  const target = new Date(2027, 0, 1, 0, 0, 0);
+  const diff = target.getTime() - now.getTime();
+  if (diff <= 0) {
+    return { arrived: true, text: "🥂 Feliz 2027!" };
+  }
+  const totalSec = Math.floor(diff / 1000);
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const prefix = d > 0 ? `${d}d ` : "";
+  return {
+    arrived: false,
+    text: `${prefix}${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s para 2027`,
+  };
+}
+
+function formatAudioTime(sec: number) {
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 export function SurpriseViewer({
@@ -135,9 +295,13 @@ export function SurpriseViewer({
     !initialPage?.paid || Boolean(justUnlocked) || initialPage?.id === "exemplo" || Boolean(localPageId)
   );
   const [photoIndex, setPhotoIndex] = useState(0);
-  const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [secretOpen, setSecretOpen] = useState(false);
+  const [reactionCount, setReactionCount] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const [musicPlaying, setMusicPlaying] = useState(false);
+  const [audioCurrent, setAudioCurrent] = useState(0);
+  const [audioDuration, setAudioDuration] = useState(0);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [showCoupon, setShowCoupon] = useState(false);
@@ -247,6 +411,11 @@ export function SurpriseViewer({
     [mounted, page?.startDate, now]
   );
 
+  const nyeCountdown = useMemo(
+    () => (mounted ? computeNyeCountdown(now) : null),
+    [mounted, now]
+  );
+
   if (loadingLocal) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B090F] px-4 text-white">
@@ -274,12 +443,37 @@ export function SurpriseViewer({
   }
 
   const theme = THEME_STYLES[page.theme || "romance"];
+  const nuance = getOccasionNuance(page.mode || "casal", page.theme || "romance");
   const activeTrack = getMusicTrack(page.musicId);
   const isExemplo = page.id === "exemplo";
   const isLocalOnly = page.id.startsWith("local_");
   const priceLabel = formatPriceBRL(PRODUCT_PRICE_CENTS);
   const activeMotionMeta =
     MOTION_STYLES.find((s) => s.id === (page.motionStyle || "editorial")) || MOTION_STYLES[0];
+  const audioPercent = audioDuration > 0 ? Math.min(100, (audioCurrent / audioDuration) * 100) : 0;
+
+  const handleTriggerReaction = () => {
+    setReactionCount((c) => c + 1);
+    confetti({
+      particleCount: page.theme === "noite" ? 80 : 48,
+      spread: page.theme === "noite" ? 95 : 65,
+      origin: { y: 0.65 },
+      colors: theme.confettiColors,
+    });
+  };
+
+  const handleToggleSecret = () => {
+    const next = !secretOpen;
+    setSecretOpen(next);
+    if (next) {
+      confetti({
+        particleCount: 40,
+        spread: 60,
+        origin: { y: 0.58 },
+        colors: theme.confettiColors,
+      });
+    }
+  };
 
   const handleShuffleMotion = async () => {
     const next = pickRandomMotion(page.motionStyle);
@@ -309,6 +503,8 @@ export function SurpriseViewer({
         title: "Gabriel & Carol",
         subtitle: "História de Amor",
         message: "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
+        secretNote:
+          "Cada risada, cada viagem e cada abraço nosso em 2026 me fez ter certeza de que meu lugar favorito no mundo é do seu lado. Feliz 2027, meu amor!",
         photos: [
           "/demo-couple.jpg",
           "/demo-sunset.jpg",
@@ -326,6 +522,8 @@ export function SurpriseViewer({
         title: "Turma de Milhões",
         subtitle: "Amizade Verdadeira",
         message: "Que 2027 traga ainda mais risadas e histórias juntos.",
+        secretNote:
+          "Se 2026 já rendeu histórias que a gente nem pode contar em voz alta, imagina o que 2027 reserva pra gente. Obrigado por fecharem comigo sempre!",
         photos: [
           "/demo-friends.jpg",
           "/demo-fireworks.jpg",
@@ -343,6 +541,8 @@ export function SurpriseViewer({
         title: "Nossa Família",
         subtitle: "Gratidão 2026",
         message: "O melhor lugar do mundo sempre vai ser ao lado de vocês.",
+        secretNote:
+          "Obrigado por serem a base, o abrigo e a alegria de todos os nossos dias. Que 2027 multiplique nossa saúde, paz e domingos de mesa cheia!",
         photos: [
           "/demo-friends.jpg",
           "/demo-dinner.jpg",
@@ -360,6 +560,8 @@ export function SurpriseViewer({
         title: "Feliz 2027!",
         subtitle: "Virada Inesquecível",
         message: "Brindando tudo o que vivemos juntos neste ano incrível.",
+        secretNote:
+          "Que os fogos da meia-noite levem tudo o que foi pesado e iluminem um 2027 cheio de conquistas, viagens e pessoas que fazem a vida valer a pena!",
         photos: [
           "/demo-fireworks.jpg",
           "/demo-sunset.jpg",
@@ -373,6 +575,8 @@ export function SurpriseViewer({
     const next = configs[preset];
     setPage((p) => (p ? { ...p, ...next, motionSeed: Math.floor(Math.random() * 8999) + 1000 } : p));
     setPhotoIndex(0);
+    setSecretOpen(false);
+    setReactionCount(0);
     if (musicPlaying && audioRef.current) {
       const nextTrack = getMusicTrack(next.musicId);
       audioRef.current.src = nextTrack.src;
@@ -386,7 +590,7 @@ export function SurpriseViewer({
       particleCount: 75,
       spread: 70,
       origin: { y: 0.55 },
-      colors: ["#fb7185", "#f43f5e", "#fde68a", "#ffffff"],
+      colors: theme.confettiColors,
     });
     if (audioRef.current) {
       audioRef.current.play().then(() => setMusicPlaying(true)).catch(() => {});
@@ -401,6 +605,14 @@ export function SurpriseViewer({
     } else {
       audioRef.current.play().then(() => setMusicPlaying(true)).catch(() => {});
     }
+  };
+
+  const handleSeekAudio = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!audioRef.current || !audioDuration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    audioRef.current.currentTime = ratio * audioDuration;
+    setAudioCurrent(ratio * audioDuration);
   };
 
   const handleUnlockCheckout = async () => {
@@ -564,6 +776,7 @@ export function SurpriseViewer({
           subtitle: page.subtitle,
           startDate: page.startDate,
           message: page.message,
+          secretNote: page.secretNote,
           photos: page.photos,
           musicId: page.musicId,
           motionStyle: page.motionStyle,
@@ -600,9 +813,16 @@ export function SurpriseViewer({
 
   return (
     <div className={`relative min-h-screen overflow-x-hidden ${theme.bg} text-white`}>
-      <audio ref={audioRef} src={activeTrack.src} loop preload="auto" />
+      <audio
+        ref={audioRef}
+        src={activeTrack.src}
+        loop
+        preload="auto"
+        onTimeUpdate={(e) => setAudioCurrent(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setAudioDuration(e.currentTarget.duration || 0)}
+      />
 
-      {/* Subtle Apple-Music style living photo glow + animated aurora mesh */}
+      {/* Subtle Apple-Music style living photo glow + animated aurora mesh + delicate theme motes */}
       {page.photos[photoIndex] && (
         <img
           src={page.photos[photoIndex]}
@@ -657,16 +877,20 @@ export function SurpriseViewer({
             {isExemplo && (
               <div className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] p-1 sm:flex">
                 {[
-                  { id: "casal" as const, label: "Amor ❤️" },
-                  { id: "amigos" as const, label: "Amizade 🥂" },
-                  { id: "familia" as const, label: "Família 🏡" },
-                  { id: "virada" as const, label: "Virada ✨" },
+                  { id: "casal" as const, label: "Amor ❤️", active: page.theme === "romance" },
+                  { id: "amigos" as const, label: "Amizade 🥂", active: page.theme === "aurora" },
+                  { id: "familia" as const, label: "Família 🏡", active: page.theme === "dourado" },
+                  { id: "virada" as const, label: "Virada ✨", active: page.theme === "noite" },
                 ].map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => applyDemoPreset(item.id)}
-                    className="rounded-full px-3 py-1 text-[11px] font-bold text-white/80 transition hover:bg-white/15 hover:text-white"
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                      item.active
+                        ? "bg-white text-slate-950 shadow"
+                        : "text-white/80 hover:bg-white/15 hover:text-white"
+                    }`}
                   >
                     {item.label}
                   </button>
@@ -676,6 +900,11 @@ export function SurpriseViewer({
           </div>
 
           <div className="flex items-center gap-2">
+            {nyeCountdown && (
+              <span className="hidden rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[11px] font-bold text-amber-200/90 md:inline-flex">
+                ✨ {nyeCountdown.text}
+              </span>
+            )}
             {page.paid ? (
               <button
                 type="button"
@@ -703,16 +932,18 @@ export function SurpriseViewer({
         {isExemplo && (
           <div className="flex items-center justify-center gap-1 border-t border-white/5 px-3 py-2 sm:hidden">
             {[
-              { id: "casal" as const, label: "Amor ❤️" },
-              { id: "amigos" as const, label: "Amizade 🥂" },
-              { id: "familia" as const, label: "Família 🏡" },
-              { id: "virada" as const, label: "Virada ✨" },
+              { id: "casal" as const, label: "Amor ❤️", active: page.theme === "romance" },
+              { id: "amigos" as const, label: "Amizade 🥂", active: page.theme === "aurora" },
+              { id: "familia" as const, label: "Família 🏡", active: page.theme === "dourado" },
+              { id: "virada" as const, label: "Virada ✨", active: page.theme === "noite" },
             ].map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => applyDemoPreset(item.id)}
-                className="flex-1 rounded-full bg-white/[0.06] py-1.5 text-[11px] font-bold text-white/85"
+                className={`flex-1 rounded-full py-1.5 text-[11px] font-bold ${
+                  item.active ? "bg-white text-slate-950" : "bg-white/[0.06] text-white/85"
+                }`}
               >
                 {item.label}
               </button>
@@ -721,7 +952,7 @@ export function SurpriseViewer({
         )}
       </header>
 
-      {/* MAIN 2-COLUMN LUXURY EDITORIAL STAGE (Zero kitsch clutter, zero empty void!) */}
+      {/* MAIN 2-COLUMN LUXURY EDITORIAL STAGE */}
       <main className="relative z-10 mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* LEFT COLUMN (5 cols): 9:16 Cinema Motion Design Player + Style Shuffler */}
@@ -784,18 +1015,37 @@ export function SurpriseViewer({
                 </button>
               </div>
             )}
+
+            {/* Tactile Interactive Reaction Button under Player */}
+            <button
+              type="button"
+              onClick={handleTriggerReaction}
+              className="mt-3 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-extrabold text-white backdrop-blur-md transition hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98]"
+            >
+              <span>{reactionCount > 0 ? nuance.reactionDone : nuance.reactionCta}</span>
+              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-black ${theme.chip}`}>
+                {reactionCount > 0 ? `+${reactionCount}` : "Toque"}
+              </span>
+            </button>
           </div>
 
           {/* RIGHT COLUMN (7 cols): Living Editorial Sanctuary Bento */}
           <div className="space-y-5 lg:col-span-7">
-            {/* 1. Editorial Love Letter Card */}
+            {/* 1. Editorial Love/Friendship/Family Letter Card + Identity Pills */}
             <div className="rounded-[30px] border border-white/10 bg-white/[0.04] p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-widest ${theme.chip}`}
-              >
-                <Heart className="h-3 w-3 fill-current" />
-                {page.subtitle || "Nosso 2026"}
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-widest ${theme.chip}`}
+                >
+                  <Heart className="h-3 w-3 fill-current" />
+                  {page.subtitle || "Nosso 2026"}
+                </span>
+                {nyeCountdown && (
+                  <span className="text-[11px] font-semibold text-white/55 md:hidden">
+                    ✨ {nyeCountdown.text}
+                  </span>
+                )}
+              </div>
 
               <h1 className="mt-4 font-serif text-4xl font-bold italic leading-tight text-white sm:text-5xl">
                 {page.title}
@@ -806,48 +1056,132 @@ export function SurpriseViewer({
                   &ldquo;{page.message}&rdquo;
                 </p>
               )}
+
+              {/* Tailored Occasion Nuance Badges */}
+              <div className="mt-5 flex flex-wrap gap-2">
+                {nuance.badges.map((badge) => (
+                  <span
+                    key={badge}
+                    className="rounded-full border border-white/10 bg-black/25 px-3 py-1 text-[11px] font-semibold text-white/80"
+                  >
+                    {badge}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            {/* 2. Spotify / Apple Music Style Interactive Soundtrack Card */}
-            <div className="flex items-center justify-between gap-4 rounded-[26px] border border-white/10 bg-white/[0.04] p-4 backdrop-blur-xl">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-1 ring-white/15">
-                  <img
-                    src={page.photos[0] || "/demo-couple.jpg"}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-extrabold text-white">{activeTrack.label}</p>
-                    {musicPlaying && (
-                      <div className="flex h-3.5 items-end gap-0.5">
-                        <span className={`w-0.5 animate-pulse rounded-full ${theme.bar} h-full`} />
-                        <span className={`w-0.5 animate-bounce rounded-full ${theme.bar} h-2/3`} />
-                        <span className={`w-0.5 animate-pulse rounded-full ${theme.bar} h-4/5`} />
-                      </div>
-                    )}
+            {/* 2. Spotify / Apple Music Style Interactive Soundtrack Card WITH Real Progress Bar */}
+            <div
+              className={`rounded-[26px] border border-white/10 bg-white/[0.04] p-4 backdrop-blur-xl transition ${
+                musicPlaying ? `ring-1 ${theme.ring}` : ""
+              }`}
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-1 ring-white/15">
+                    <img
+                      src={page.photos[0] || "/demo-couple.jpg"}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
                   </div>
-                  <p className="truncate text-xs text-white/55">{activeTrack.vibe}</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-extrabold text-white">{activeTrack.label}</p>
+                      {musicPlaying && (
+                        <div className="flex h-3.5 items-end gap-0.5">
+                          <span className={`h-full w-0.5 animate-pulse rounded-full ${theme.bar}`} />
+                          <span className={`h-2/3 w-0.5 animate-bounce rounded-full ${theme.bar}`} />
+                          <span className={`h-4/5 w-0.5 animate-pulse rounded-full ${theme.bar}`} />
+                        </div>
+                      )}
+                    </div>
+                    <p className="truncate text-xs text-white/55">{activeTrack.vibe}</p>
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={toggleMusic}
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 shadow-lg transition hover:scale-105"
+                  aria-label={musicPlaying ? "Pausar música" : "Tocar música"}
+                >
+                  {musicPlaying ? (
+                    <Pause className="h-5 w-5 fill-current" />
+                  ) : (
+                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                  )}
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={toggleMusic}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 shadow-lg transition hover:scale-105"
-                aria-label={musicPlaying ? "Pausar música" : "Tocar música"}
-              >
-                {musicPlaying ? (
-                  <Pause className="h-5 w-5 fill-current" />
-                ) : (
-                  <Play className="ml-0.5 h-5 w-5 fill-current" />
-                )}
-              </button>
+              {/* Real Interactive Seek Bar */}
+              <div className="mt-3.5 flex items-center gap-2.5">
+                <span className="w-8 text-[10px] font-bold tabular-nums text-white/50">
+                  {formatAudioTime(audioCurrent)}
+                </span>
+                <div
+                  onClick={handleSeekAudio}
+                  className="h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/15"
+                >
+                  <div
+                    className={`h-full rounded-full transition-all duration-150 ${theme.bar}`}
+                    style={{ width: `${audioPercent}%` }}
+                  />
+                </div>
+                <span className="w-8 text-right text-[10px] font-bold tabular-nums text-white/50">
+                  {audioDuration > 0 ? formatAudioTime(audioDuration) : "0:30"}
+                </span>
+              </div>
             </div>
 
-            {/* 3. Live Real-Time Counter Card */}
+            {/* 3. Interactive Unfolding Secret Letter / 2027 Time Capsule */}
+            <div className="overflow-hidden rounded-[26px] border border-white/10 bg-white/[0.04] backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={handleToggleSecret}
+                className="flex w-full items-center justify-between gap-3 p-5 text-left transition hover:bg-white/[0.03]"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${theme.chip}`}>
+                    {secretOpen ? <MailOpen className="h-5 w-5" /> : <Mail className="h-5 w-5" />}
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/50">
+                      {nuance.secretTitle}
+                    </p>
+                    <p className="mt-0.5 text-sm font-extrabold text-white">
+                      {secretOpen ? "Toque para fechar a carta" : nuance.secretCta}
+                    </p>
+                  </div>
+                </div>
+                <span className={`rounded-full border px-3 py-1 text-[11px] font-bold ${theme.chip}`}>
+                  {secretOpen ? "Aberta" : "Abrir"}
+                </span>
+              </button>
+
+              <AnimatePresence initial={false}>
+                {secretOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="border-t border-white/10 bg-black/25 px-6 py-5">
+                      <p className="font-serif text-lg italic leading-relaxed text-white/90">
+                        &ldquo;{page.secretNote || nuance.defaultSecretNote}&rdquo;
+                      </p>
+                      <p className="mt-3 text-right text-xs font-bold uppercase tracking-widest text-white/45">
+                        ✦ {page.title} • 2026 → 2027
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* 4. Live Real-Time Counter Card + Emotional Milestones */}
             {elapsed && (
               <div className="rounded-[26px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
                 <div className="flex items-center justify-between">
@@ -855,10 +1189,10 @@ export function SurpriseViewer({
                     className={`inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.2em] ${theme.accent}`}
                   >
                     <span className={`h-2 w-2 animate-ping rounded-full ${theme.bar}`} />
-                    Juntos há
+                    {nuance.counterLabel}
                   </p>
                   <span className="text-[11px] font-semibold text-white/45">
-                    Contador em tempo real
+                    Ao vivo
                   </span>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -883,41 +1217,61 @@ export function SurpriseViewer({
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
 
-            {/* 4. Interactive Photo Album Mosaic (Click any photo for full-screen Lightbox!) */}
-            {page.photos.length > 0 && (
-              <div className="rounded-[26px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
-                <div className="mb-3.5 flex items-center justify-between">
-                  <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-white/75">
-                    Galeria de Memórias ({page.photos.length})
-                  </h2>
-                  <span className="text-[11px] text-white/45">Toque para ampliar</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {page.photos.map((src, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setPhotoIndex(idx);
-                        setLightboxPhoto(src);
-                      }}
-                      className="group relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 bg-black/30"
-                    >
-                      <img
-                        src={src}
-                        alt=""
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    </button>
+                {/* Computed Emotional Milestone Pills */}
+                <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-3.5 text-[11px] font-semibold text-white/65">
+                  {nuance.milestoneText(elapsed.totalDays).map((ms, i) => (
+                    <span key={i} className="rounded-full bg-white/[0.05] px-3 py-1">
+                      ✦ {ms}
+                    </span>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* 5. Paywall Conversion Card ONLY when unpaid */}
+            {/* 5. Interactive Photo Album Mosaic with Poetic Chapter Captions */}
+            {page.photos.length > 0 && (
+              <div className="rounded-[26px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
+                <div className="mb-3.5 flex items-center justify-between">
+                  <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-white/75">
+                    Capítulos de 2026 ({page.photos.length})
+                  </h2>
+                  <span className="text-[11px] text-white/45">Toque para ampliar</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {page.photos.map((src, idx) => {
+                    const caption = nuance.chapters[idx % nuance.chapters.length];
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          setPhotoIndex(idx);
+                          setLightboxIdx(idx);
+                        }}
+                        className="group relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 bg-black/30 text-left"
+                      >
+                        <img
+                          src={src}
+                          alt={caption}
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-2.5 pt-8">
+                          <p className="text-[9px] font-extrabold uppercase tracking-widest text-white/60">
+                            0{idx + 1}
+                          </p>
+                          <p className="truncate font-serif text-xs italic text-white/95">
+                            {caption}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 6. Paywall Conversion Card ONLY when unpaid */}
             {!page.paid && (
               <div className="rounded-[30px] border border-emerald-400/25 bg-gradient-to-br from-emerald-500/15 via-white/[0.05] to-rose-500/10 p-6 text-center shadow-2xl backdrop-blur-xl sm:p-7">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-200">
@@ -1016,25 +1370,57 @@ export function SurpriseViewer({
         </div>
       </main>
 
-      {/* Fullscreen Photo Lightbox */}
-      {lightboxPhoto && (
+      {/* Fullscreen Photo Lightbox with Prev / Next Navigation + Caption */}
+      {lightboxIdx !== null && page.photos[lightboxIdx] && (
         <div
-          onClick={() => setLightboxPhoto(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-xl"
+          onClick={() => setLightboxIdx(null)}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/92 p-4 backdrop-blur-xl"
         >
           <button
             type="button"
-            onClick={() => setLightboxPhoto(null)}
+            onClick={() => setLightboxIdx(null)}
             aria-label="Fechar foto"
             className="absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
           >
             <X className="h-5 w-5" />
           </button>
+
+          {page.photos.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx((i) => (i === null ? 0 : (i - 1 + page.photos.length) % page.photos.length));
+                }}
+                aria-label="Foto anterior"
+                className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-2.5 text-white hover:bg-white/25"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx((i) => (i === null ? 0 : (i + 1) % page.photos.length));
+                }}
+                aria-label="Próxima foto"
+                className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-2.5 text-white hover:bg-white/25"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
+
           <img
-            src={lightboxPhoto}
+            src={page.photos[lightboxIdx]}
             alt=""
-            className="max-h-[88vh] max-w-full rounded-2xl object-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[80vh] max-w-full rounded-2xl object-contain shadow-2xl"
           />
+          <p className="mt-4 font-serif text-lg italic text-white/90">
+            0{lightboxIdx + 1} • {nuance.chapters[lightboxIdx % nuance.chapters.length]}
+          </p>
         </div>
       )}
 

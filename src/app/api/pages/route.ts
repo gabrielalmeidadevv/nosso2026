@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
       subtitle?: string;
       startDate?: string;
       message?: string;
+      secretNote?: string;
       photos?: string[];
       musicId?: string;
       motionStyle?: MotionStyleId;
@@ -65,6 +66,7 @@ export async function POST(req: NextRequest) {
         subtitle: (body.subtitle || "Nosso 2026").trim(),
         startDate: body.startDate || "",
         message: (body.message || "").trim(),
+        secretNote: (body.secretNote || "").trim() || undefined,
         photos: validPhotos,
         musicId: body.musicId || "romance",
         motionStyle: body.motionStyle || "editorial",

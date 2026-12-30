@@ -14,6 +14,7 @@ export interface SurprisePageData {
   subtitle: string;
   startDate: string; // YYYY-MM-DD (optional)
   message: string;
+  secretNote?: string; // Optional unfolding secret letter / 2027 wish
   photos: string[]; // base64 data URLs (compressed client-side)
   musicId: string;
   motionStyle?: MotionStyleId;
@@ -71,6 +72,7 @@ export async function createSurprisePage(
     subtitle: (input.subtitle || "2026").slice(0, 60),
     startDate: (input.startDate || "").slice(0, 10),
     message: (input.message || "").slice(0, 500),
+    secretNote: input.secretNote ? input.secretNote.slice(0, 500) : undefined,
     photos: Array.isArray(input.photos) ? input.photos.slice(0, 8) : [],
     musicId: input.musicId || "romance",
     motionStyle: input.motionStyle || "editorial",

@@ -165,6 +165,7 @@ export function Nosso2026Creator() {
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
   const [message, setMessage] = useState("");
+  const [secretNote, setSecretNote] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -290,6 +291,7 @@ export function Nosso2026Creator() {
         subtitle: activeMode.defaultSub,
         startDate,
         message: message.trim(),
+        secretNote: secretNote.trim() || undefined,
         photos,
         musicId,
         motionStyle,
@@ -787,19 +789,34 @@ export function Nosso2026Creator() {
                 </div>
               </div>
 
-              {/* Step 4: Message */}
-              <div>
-                <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
-                  4. Frase / Dedicatória (opcional)
-                </label>
-                <textarea
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  rows={2}
-                  maxLength={280}
-                  placeholder="Ex: Obrigado por fazer 2026 ser o melhor ano da minha vida."
-                  className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
-                />
+              {/* Step 4: Message & Optional Secret 2027 Letter */}
+              <div className="space-y-3">
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                    4. Frase / Dedicatória (opcional)
+                  </label>
+                  <textarea
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    rows={2}
+                    maxLength={280}
+                    placeholder="Ex: Obrigado por fazer 2026 ser o melhor ano da minha vida."
+                    className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                    Carta secreta / Desejo para 2027 (opcional)
+                  </label>
+                  <textarea
+                    value={secretNote}
+                    onChange={(e) => setSecretNote(e.target.value)}
+                    rows={2}
+                    maxLength={400}
+                    placeholder="Ex: Que 2027 traga ainda mais viagens, abraços apertados e sonhos realizados juntos."
+                    className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
 
               {/* Step 5: Theme */}
