@@ -115,8 +115,57 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   const storyCardRef = useRef<HTMLDivElement>(null);
 
   const theme = THEME_STYLES[page.theme || "aurora"];
+  const isExemplo = page.id === "exemplo";
   const priceLabel = formatPriceBRL(PRODUCT_PRICE_CENTS);
   const elapsed = useMemo(() => computeElapsed(page.startDate, now), [page.startDate, now]);
+
+  const applyDemoPreset = (preset: "casal" | "amigos" | "familia" | "virada") => {
+    if (preset === "casal") {
+      setPage((p) => ({
+        ...p,
+        mode: "casal",
+        theme: "romance",
+        title: "Gabriel & Carol",
+        subtitle: "História de Amor",
+        message: "Obrigado por fazer 2026 ser o melhor ano da minha vida.",
+        photos: ["/demo-couple.jpg", "/demo-friends.jpg"],
+      }));
+      setPhotoIndex(0);
+    } else if (preset === "amigos") {
+      setPage((p) => ({
+        ...p,
+        mode: "amigos",
+        theme: "aurora",
+        title: "Turma de Milhões",
+        subtitle: "Amizade Verdadeira",
+        message: "Que 2027 traga ainda mais risadas e histórias juntos!",
+        photos: ["/demo-friends.jpg", "/demo-couple.jpg"],
+      }));
+      setPhotoIndex(0);
+    } else if (preset === "familia") {
+      setPage((p) => ({
+        ...p,
+        mode: "familia",
+        theme: "dourado",
+        title: "Nossa Família",
+        subtitle: "Gratidão 2026",
+        message: "O melhor lugar do mundo sempre vai ser ao lado de vocês.",
+        photos: ["/demo-friends.jpg", "/demo-couple.jpg"],
+      }));
+      setPhotoIndex(0);
+    } else {
+      setPage((p) => ({
+        ...p,
+        mode: "familia",
+        theme: "noite",
+        title: "Feliz 2027!",
+        subtitle: "Virada Inesquecível",
+        message: "Brindando tudo o que vivemos juntos neste ano incrível.",
+        photos: ["/demo-couple.jpg", "/demo-friends.jpg"],
+      }));
+      setPhotoIndex(0);
+    }
+  };
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -305,6 +354,27 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
       <div className={`pointer-events-none fixed left-1/2 top-1/4 h-96 w-96 -translate-x-1/2 rounded-full ${theme.glow} blur-3xl`} />
 
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center">
+        {/* Live Theme Switcher on /p/exemplo so visitors can preview Amor / Amizade / Família / Virada */}
+        {isExemplo && (
+          <div className="mb-3 flex w-full items-center justify-between gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-md">
+            {[
+              { id: "casal" as const, label: "Amor ❤️" },
+              { id: "amigos" as const, label: "Amizade 🥂" },
+              { id: "familia" as const, label: "Família 🏡" },
+              { id: "virada" as const, label: "Virada ✨" },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => applyDemoPreset(item.id)}
+                className="flex-1 rounded-xl px-2 py-1.5 text-[11px] font-extrabold text-white/90 transition hover:bg-white/15"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Top Music Toggle + Status */}
         <div className="mb-4 flex w-full items-center justify-between">
           <button
@@ -345,8 +415,8 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           {/* Editorial Gradient Overlay for sharp legibility */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/85" />
 
-          {/* Smooth Floating Rose/Red Hearts (or Golden Bokeh for Family/Friends) */}
-          {!renderingVideo && <AmbientHearts mode={page.mode} />}
+          {/* Smooth Floating Rose/Red Hearts (or Golden/Emerald Sparkles for Family/Friends) */}
+          {!renderingVideo && <AmbientHearts mode={page.mode} theme={page.theme} />}
 
           {/* Story Progress Dots */}
           <div className="relative z-10 flex gap-1 px-5 pt-4">
