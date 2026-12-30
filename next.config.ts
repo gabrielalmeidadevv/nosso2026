@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  serverExternalPackages: ["@remotion/renderer", "@remotion/bundler", "remotion"],
+  serverExternalPackages: ["@remotion/renderer", "@remotion/bundler"],
   images: {
     unoptimized: true,
   },

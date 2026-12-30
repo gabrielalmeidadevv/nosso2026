@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Player } from "@remotion/player";
 import QRCode from "qrcode";
 import confetti from "canvas-confetti";
+import { CustomerMotionReel } from "../../remotion/CustomerMotionReel";
 import {
   Check,
   Copy,
@@ -114,9 +116,13 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
   const [videoProgress, setVideoProgress] = useState(0);
   const [videoStageLabel, setVideoStageLabel] = useState("");
   const [videoError, setVideoError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement>(null);
-  const storyCardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const theme = THEME_STYLES[page.theme || "romance"];
   const activeTrack = getMusicTrack(page.musicId);
@@ -524,64 +530,38 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
           )}
         </div>
 
-        {/* Main 9:16 Living Cinema Frame (Also captured directly for HD MP4!) */}
-        <div
-          ref={storyCardRef}
-          className="relative aspect-[9/16] w-full overflow-hidden rounded-[32px] bg-slate-950 shadow-2xl ring-1 ring-white/20"
-        >
-          <AnimatePresence mode="sync">
-            {page.photos[photoIndex] && (
-              <motion.img
-                key={`${photoIndex}-${page.photos[photoIndex].slice(-16)}`}
-                src={page.photos[photoIndex]}
-                alt={page.title}
-                initial={renderingVideo ? false : { opacity: 0, scale: 1.0 }}
-                animate={{ opacity: 1, scale: renderingVideo ? 1.0 : 1.09 }}
-                exit={{ opacity: 0 }}
-                transition={{
-                  opacity: { duration: 1.0, ease: "easeInOut" },
-                  scale: { duration: 4.8, ease: "linear" },
-                }}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            )}
-          </AnimatePresence>
-
-          {/* Silky Cinema Vignette */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
-
-          {/* Floating Hearts/Sparkles inside the cinema stage */}
-          {!renderingVideo && <AmbientHearts mode={page.mode} theme={page.theme} />}
-
-          {/* Tap left/right to navigate memories */}
-          <div className="absolute inset-0 z-10 flex">
-            <button
-              type="button"
-              aria-label="Foto anterior"
-              onClick={() =>
-                setPhotoIndex((p) => (p - 1 + page.photos.length) % page.photos.length)
-              }
-              className="h-full w-1/3 bg-transparent"
+        {/* Main 9:16 LIVE REMOTION 2D MOTION DESIGN PLAYER (Exact same video that downloads as MP4!) */}
+        <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[32px] bg-slate-950 shadow-2xl ring-1 ring-white/20">
+          {mounted ? (
+            <Player
+              key={`${page.theme}-${page.mode}-${page.title}`}
+              component={CustomerMotionReel}
+              inputProps={{
+                mode: page.mode,
+                theme: page.theme,
+                title: page.title,
+                subtitle: page.subtitle || "Nosso 2026",
+                quote: page.message || "",
+                startDate: page.startDate || "",
+                musicFilename: activeTrack.filename,
+                musicLabel: activeTrack.label,
+                photos: page.photos,
+                disableInternalAudio: true,
+              }}
+              durationInFrames={390}
+              compositionWidth={720}
+              compositionHeight={1280}
+              fps={30}
+              autoPlay
+              loop
+              controls
+              style={{ width: "100%", height: "100%" }}
             />
-            <button
-              type="button"
-              aria-label="Próxima foto"
-              onClick={() => setPhotoIndex((p) => (p + 1) % page.photos.length)}
-              className="h-full w-2/3 bg-transparent"
-            />
-          </div>
-
-          {/* Clean Minimal 2-Line Editorial Typography (Zero bars, zero clutter!) */}
-          <div className="absolute inset-x-0 bottom-0 z-10 space-y-2.5 px-7 pb-9 text-center">
-            <h1 className="font-serif text-4xl font-bold italic leading-tight tracking-tight text-white drop-shadow-lg">
-              {page.title}
-            </h1>
-            {page.message && (
-              <p className="text-sm font-medium leading-relaxed text-white/90 drop-shadow">
-                &quot;{page.message}&quot;
-              </p>
-            )}
-          </div>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-[#FCFAF7]">
+              <Loader2 className="h-7 w-7 animate-spin text-rose-500" />
+            </div>
+          )}
         </div>
 
         {/* Live Real-Time Digit Counter Card (Outside photo so photo stays 100% pure!) */}

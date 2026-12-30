@@ -21,6 +21,7 @@ export type CustomerMotionProps = {
   musicFilename: string;
   musicLabel: string;
   photos: string[];
+  disableInternalAudio?: boolean;
 };
 
 const PALETTES = {
@@ -596,15 +597,17 @@ export const CustomerMotionReel: React.FC<CustomerMotionProps> = (props) => {
   return (
     <AbsoluteFill style={{ backgroundColor: "#FCFAF7" }}>
       <style>{FONT_CSS}</style>
-      <Audio
-        src={staticFile(`audio/${props.musicFilename || "romance-piano.mp3"}`)}
-        volume={(f) =>
-          interpolate(f, [0, 18, durationInFrames - 25, durationInFrames], [0, 1, 1, 0], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          })
-        }
-      />
+      {!props.disableInternalAudio && (
+        <Audio
+          src={staticFile(`audio/${props.musicFilename || "romance-piano.mp3"}`)}
+          volume={(f) =>
+            interpolate(f, [0, 18, durationInFrames - 25, durationInFrames], [0, 1, 1, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })
+          }
+        />
+      )}
       <Sequence from={0} durationInFrames={82}>
         <Scene1 {...props} />
       </Sequence>
