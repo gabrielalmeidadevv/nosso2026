@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
         }
       }
       filterParts.push(
-        `[${i}:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,fps=30,format=yuv420p,setsar=1,${barFilters.join(",")}[v${i}]`
+        `[${i}:v]scale=840:1493:force_original_aspect_ratio=increase,crop=840:1493,zoompan=z='min(zoom+0.0012,1.08)':d=85:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=720x1280:fps=30,format=yuv420p,setsar=1,${barFilters.join(",")}[v${i}]`
       );
     }
 

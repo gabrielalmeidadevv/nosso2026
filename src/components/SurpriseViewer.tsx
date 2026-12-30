@@ -392,20 +392,20 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
             />
           </div>
 
-          {/* Bottom Message + Live Counter */}
-          <div className="absolute inset-x-0 bottom-0 z-10 space-y-3 p-5">
+          {/* Bottom Editorial Message + Minimalist Live Counter (no chunky boxes!) */}
+          <div className="absolute inset-x-0 bottom-0 z-10 space-y-3 p-6">
             {page.message && (
-              <p className="rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-sm font-semibold leading-relaxed text-white backdrop-blur-md">
+              <p className="text-base font-semibold leading-snug text-white drop-shadow">
                 &quot;{page.message}&quot;
               </p>
             )}
 
             {elapsed && (
-              <div className="rounded-2xl border border-white/15 bg-black/55 p-3 text-center backdrop-blur-md">
-                <p className={`text-[10px] font-extrabold uppercase tracking-widest ${theme.accent}`}>
-                  Compartilhando momentos há
+              <div className="border-t border-white/25 pt-3">
+                <p className={`text-[10px] font-extrabold uppercase tracking-[0.18em] ${theme.accent}`}>
+                  Tempo juntos em tempo real
                 </p>
-                <p className="mt-1 text-xs font-extrabold text-white">
+                <p className="mt-0.5 text-sm font-extrabold tracking-tight text-white">
                   {elapsed.years > 0 ? `${elapsed.years}a ` : ""}
                   {elapsed.months}m {elapsed.days}d •{" "}
                   {String(elapsed.hours).padStart(2, "0")}h{" "}
@@ -415,12 +415,14 @@ export function SurpriseViewer({ initialPage, justUnlocked }: SurpriseViewerProp
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-1 text-[11px] font-bold text-white/80">
+            <div className="flex items-center justify-between pt-1 text-[10px] font-bold uppercase tracking-widest text-white/75">
               <span>Nosso 2026</span>
-              {!page.paid && (
+              {!page.paid ? (
                 <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-black text-slate-950">
                   PRÉVIA
                 </span>
+              ) : (
+                <span>nosso2026.timbas.app</span>
               )}
             </div>
           </div>
