@@ -344,6 +344,45 @@ export function SurpriseViewer({
         if (justUnlocked) {
           setShareModalOpen(true);
         }
+        // Automatically publish a universal shareable link + QR Code for PAID pages
+        // (unpaid previews remain 100% browser-local with 0 bytes on server!)
+        if (updated.paid && updated.unlockToken && !updated.sharedId) {
+          setPublishingLink(true);
+          try {
+            const res = await fetch("/api/pages", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                pageId: updated.id,
+                unlockToken: updated.unlockToken,
+                mode: updated.mode,
+                theme: updated.theme,
+                title: updated.title,
+                subtitle: updated.subtitle,
+                startDate: updated.startDate,
+                message: updated.message,
+                secretNote: updated.secretNote,
+                photos: updated.photos,
+                musicId: updated.musicId,
+                motionStyle: updated.motionStyle,
+                motionSeed: updated.motionSeed,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (active && res.ok && data.id) {
+              const withShare: LocalVaultPage = { ...updated, sharedId: data.id };
+              await saveLocalPage(withShare).catch(() => {});
+              setPage(withShare);
+              if (typeof window !== "undefined") {
+                window.history.replaceState(null, "", `/p/${data.id}`);
+              }
+            }
+          } catch {
+            // Non-fatal: manual fallback button remains available in modal
+          } finally {
+            if (active) setPublishingLink(false);
+          }
+        }
         const videoKey = `${updated.id}-${updated.motionStyle || "editorial"}-${updated.motionSeed || 2026}`;
         const existingBlob = await getRenderedVideoBlob(videoKey);
         if (active && existingBlob) {
@@ -659,11 +698,43 @@ export function SurpriseViewer({
       });
       const data = await res.json();
       if (data.valid) {
-        const updated: LocalVaultPage = {
+        let updated: LocalVaultPage = {
           ...page,
           paid: true,
           unlockToken: data.unlockToken || page.unlockToken,
         };
+        if (isLocalOnly && updated.unlockToken && !updated.sharedId) {
+          try {
+            const pubRes = await fetch("/api/pages", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                pageId: updated.id,
+                unlockToken: updated.unlockToken,
+                mode: updated.mode,
+                theme: updated.theme,
+                title: updated.title,
+                subtitle: updated.subtitle,
+                startDate: updated.startDate,
+                message: updated.message,
+                secretNote: updated.secretNote,
+                photos: updated.photos,
+                musicId: updated.musicId,
+                motionStyle: updated.motionStyle,
+                motionSeed: updated.motionSeed,
+              }),
+            });
+            const pubData = await pubRes.json().catch(() => ({}));
+            if (pubRes.ok && pubData.id) {
+              updated = { ...updated, sharedId: pubData.id };
+              if (typeof window !== "undefined") {
+                window.history.replaceState(null, "", `/p/${pubData.id}`);
+              }
+            }
+          } catch {
+            // Non-fatal
+          }
+        }
         setPage(updated);
         if (isLocalOnly) {
           await saveLocalPage(updated).catch(() => {});
