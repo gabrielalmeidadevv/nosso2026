@@ -53,10 +53,46 @@ const MODES: {
   defaultSub: string;
   defaultMusic: string;
   defaultTheme: SurpriseTheme;
+  defaultDate: string;
+  defaultMessage: string;
+  defaultSecretNote: string;
 }[] = [
-  { id: "casal", label: "Casal ❤️", defaultSub: "História de Amor", defaultMusic: "romance", defaultTheme: "romance" },
-  { id: "familia", label: "Família 🏡", defaultSub: "Nossa Família", defaultMusic: "familia", defaultTheme: "dourado" },
-  { id: "amigos", label: "Amigos 🥂", defaultSub: "Amizade de Milhões", defaultMusic: "amizade", defaultTheme: "aurora" },
+  {
+    id: "casal",
+    label: "Casal ❤️",
+    defaultSub: "História de Amor",
+    defaultMusic: "romance",
+    defaultTheme: "romance",
+    defaultDate: "2025-01-01",
+    defaultMessage:
+      "Obrigado por fazer 2026 ser o melhor ano da minha vida. Que 2027 seja ainda mais incrível ao seu lado!",
+    defaultSecretNote:
+      "Que 2027 traga ainda mais viagens, abraços apertados, conquistas e sonhos realizados juntos. Te amo hoje e sempre! ✨",
+  },
+  {
+    id: "familia",
+    label: "Família 🏡",
+    defaultSub: "Nossa Família",
+    defaultMusic: "familia",
+    defaultTheme: "dourado",
+    defaultDate: "2020-01-01",
+    defaultMessage:
+      "O melhor lugar do mundo sempre vai ser ao lado de vocês. Obrigado por cada momento de 2026!",
+    defaultSecretNote:
+      "Que 2027 seja repleto de saúde, união, paz e muitas risadas na nossa casa. Amo vocês demais! 🏡✨",
+  },
+  {
+    id: "amigos",
+    label: "Amigos 🥂",
+    defaultSub: "Amizade de Milhões",
+    defaultMusic: "amizade",
+    defaultTheme: "aurora",
+    defaultDate: "2022-01-01",
+    defaultMessage:
+      "Que 2027 traga ainda mais risadas, rolês inesquecíveis e histórias pra contar juntos!",
+    defaultSecretNote:
+      "Obrigado por estarem comigo em cada fase de 2026. Feliz 2027, turma de milhões! 🥂✨",
+  },
 ];
 
 const THEMES: { id: SurpriseTheme; label: string; swatch: string }[] = [
@@ -165,9 +201,10 @@ export function Nosso2026Creator() {
   const [motionSeed, setMotionSeed] = useState<number>(4026);
   const [playingPreviewMusic, setPlayingPreviewMusic] = useState<string | null>(null);
   const [title, setTitle] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [message, setMessage] = useState("");
-  const [secretNote, setSecretNote] = useState("");
+  const [startDate, setStartDate] = useState(MODES[0].defaultDate);
+  const [message, setMessage] = useState(MODES[0].defaultMessage);
+  const [secretNote, setSecretNote] = useState(MODES[0].defaultSecretNote);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -252,6 +289,15 @@ export function Nosso2026Creator() {
     setMode(m.id);
     setTheme(m.defaultTheme);
     setMusicId(m.defaultMusic);
+    if (MODES.some((item) => item.defaultDate === startDate)) {
+      setStartDate(m.defaultDate);
+    }
+    if (MODES.some((item) => item.defaultMessage === message)) {
+      setMessage(m.defaultMessage);
+    }
+    if (MODES.some((item) => item.defaultSecretNote === secretNote)) {
+      setSecretNote(m.defaultSecretNote);
+    }
   };
 
   const toggleMusicPreview = (id: string, src: string) => {
@@ -793,8 +839,8 @@ export function Nosso2026Creator() {
                 )}
               </div>
 
-              {/* Step 3: Names & Date */}
-              <div className="grid gap-3 sm:grid-cols-2">
+              {/* Step 3: Names */}
+              <div>
                 <div>
                   <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
                     3. Nomes ou título
@@ -808,159 +854,6 @@ export function Nosso2026Creator() {
                     className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
-                    Data especial (contador ao vivo)
-                  </label>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Step 4: Message & Optional Secret 2027 Letter */}
-              <div className="space-y-3">
-                <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
-                    4. Frase / Dedicatória (opcional)
-                  </label>
-                  <textarea
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    rows={2}
-                    maxLength={280}
-                    placeholder="Ex: Obrigado por fazer 2026 ser o melhor ano da minha vida."
-                    className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
-                    Carta secreta / Desejo para 2027 (opcional)
-                  </label>
-                  <textarea
-                    value={secretNote}
-                    onChange={(e) => setSecretNote(e.target.value)}
-                    rows={2}
-                    maxLength={400}
-                    placeholder="Ex: Que 2027 traga ainda mais viagens, abraços apertados e sonhos realizados juntos."
-                    className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Step 5: Theme */}
-              <div>
-                <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
-                  5. Paleta de cores
-                </label>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {THEMES.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setTheme(t.id)}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs font-extrabold transition ${
-                        theme === t.id
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-stone-200 bg-white text-slate-700 hover:bg-stone-50"
-                      }`}
-                    >
-                      <span className={`h-2.5 w-2.5 rounded-full ${t.swatch}`} />
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Step 6: Music */}
-              <div>
-                <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
-                  6. Trilha sonora da página e do vídeo
-                </label>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {MUSIC_TRACKS.map((tr) => {
-                    const selected = musicId === tr.id;
-                    const isPlaying = playingPreviewMusic === tr.id;
-                    return (
-                      <div
-                        key={tr.id}
-                        onClick={() => setMusicId(tr.id)}
-                        className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 transition ${
-                          selected
-                            ? "border-slate-900 bg-slate-900 text-white"
-                            : "border-stone-200 bg-white text-slate-800 hover:bg-stone-50"
-                        }`}
-                      >
-                        <div className="min-w-0 pr-2">
-                          <p className="truncate text-xs font-extrabold">{tr.label}</p>
-                          <p
-                            className={`truncate text-[10px] ${
-                              selected ? "text-white/75" : "text-slate-500"
-                            }`}
-                          >
-                            {tr.vibe}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            setMusicId(tr.id);
-                            toggleMusicPreview(tr.id, tr.src);
-                          }}
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                            selected ? "bg-white/20 text-white" : "bg-stone-100 text-slate-700"
-                          }`}
-                          aria-label={`Ouvir ${tr.label}`}
-                        >
-                          {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Step 6.5: Randomized Motion Design Style Picker */}
-              <div>
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
-                    7. Estilo de animação (sorteado automático)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleShuffleBuilderMotion}
-                    className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-extrabold text-rose-600 transition hover:bg-rose-100"
-                  >
-                    <Shuffle className="h-3 w-3" />
-                    Sortear outro estilo
-                  </button>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {MOTION_STYLES.map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => {
-                        setMotionStyle(st.id);
-                        setMotionSeed(Math.floor(Math.random() * 8999) + 1000);
-                      }}
-                      className={`rounded-xl border px-3 py-2 text-[11px] font-extrabold transition ${
-                        motionStyle === st.id
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100"
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-1.5 text-[11px] text-slate-500">
-                  Cada geração sorteia combinações únicas ({activeMotionMeta.desc}).
-                </p>
               </div>
 
               {error && (
@@ -981,7 +874,7 @@ export function Nosso2026Creator() {
                   </>
                 ) : (
                   <>
-                    Gerar minha página grátis agora
+                    Ver minha prévia grátis agora
                     <ArrowRight className="h-5 w-5" />
                   </>
                 )}
@@ -990,10 +883,184 @@ export function Nosso2026Creator() {
               <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-500">
                 <span className="inline-flex items-center gap-1">
                   <Lock className="h-3 w-3 text-emerald-600" />
-                  Suas fotos ficam no seu navegador (nada guardado no servidor)
+                  Pronto em 10s • Suas fotos ficam só no seu celular
                 </span>
                 <span>•</span>
-                <span>Só {priceLabel} no Pix para baixar em HD</span>
+                <span>Só {priceLabel} no Pix para liberar em HD</span>
+              </div>
+
+              {/* Optional customizations (all pre-filled with ready-to-use defaults!) */}
+              <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="flex w-full items-center justify-between text-left"
+                >
+                  <div>
+                    <p className="text-xs font-extrabold text-slate-800">
+                      ✨ Dedicatória, carta secreta, data, música e cores já estão prontos!
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {showAdvanced
+                        ? "Clique para ocultar as opções extras"
+                        : "Toque aqui se quiser personalizar textos, data, trilha ou paleta"}
+                    </p>
+                  </div>
+                  <span className="ml-2 shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-slate-700 shadow-sm">
+                    {showAdvanced ? "Ocultar" : "Editar"}
+                  </span>
+                </button>
+
+                {showAdvanced && (
+                  <div className="mt-4 space-y-4 border-t border-stone-200 pt-4">
+                    <div>
+                      <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                        Data especial (contador ao vivo)
+                      </label>
+                      <input
+                        type="date"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        className="mt-1.5 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                        Frase / Dedicatória
+                      </label>
+                      <textarea
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        rows={2}
+                        maxLength={280}
+                        className="mt-1.5 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-3 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                        Carta secreta / Desejo para 2027
+                      </label>
+                      <textarea
+                        value={secretNote}
+                        onChange={(e) => setSecretNote(e.target.value)}
+                        rows={2}
+                        maxLength={400}
+                        className="mt-1.5 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                        Paleta de cores
+                      </label>
+                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {THEMES.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setTheme(t.id)}
+                            className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs font-extrabold transition ${
+                              theme === t.id
+                                ? "border-slate-900 bg-slate-900 text-white"
+                                : "border-stone-200 bg-white text-slate-700 hover:bg-stone-50"
+                            }`}
+                          >
+                            <span className={`h-2.5 w-2.5 rounded-full ${t.swatch}`} />
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                        Trilha sonora da página e do vídeo
+                      </label>
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {MUSIC_TRACKS.map((tr) => {
+                          const selected = musicId === tr.id;
+                          const isPlaying = playingPreviewMusic === tr.id;
+                          return (
+                            <div
+                              key={tr.id}
+                              onClick={() => setMusicId(tr.id)}
+                              className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 transition ${
+                                selected
+                                  ? "border-slate-900 bg-slate-900 text-white"
+                                  : "border-stone-200 bg-white text-slate-800 hover:bg-stone-50"
+                              }`}
+                            >
+                              <div className="min-w-0 pr-2">
+                                <p className="truncate text-xs font-extrabold">{tr.label}</p>
+                                <p
+                                  className={`truncate text-[10px] ${
+                                    selected ? "text-white/75" : "text-slate-500"
+                                  }`}
+                                >
+                                  {tr.vibe}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  setMusicId(tr.id);
+                                  toggleMusicPreview(tr.id, tr.src);
+                                }}
+                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                                  selected ? "bg-white/20 text-white" : "bg-stone-100 text-slate-700"
+                                }`}
+                                aria-label={`Ouvir ${tr.label}`}
+                              >
+                                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500">
+                          Estilo de animação (sorteado automático)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleShuffleBuilderMotion}
+                          className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-extrabold text-rose-600 transition hover:bg-rose-100"
+                        >
+                          <Shuffle className="h-3 w-3" />
+                          Sortear outro estilo
+                        </button>
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {MOTION_STYLES.map((st) => (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => {
+                              setMotionStyle(st.id);
+                              setMotionSeed(Math.floor(Math.random() * 8999) + 1000);
+                            }}
+                            className={`rounded-xl border px-3 py-2 text-[11px] font-extrabold transition ${
+                              motionStyle === st.id
+                                ? "border-slate-900 bg-slate-900 text-white"
+                                : "border-stone-200 bg-white text-slate-700 hover:bg-stone-100"
+                            }`}
+                          >
+                            {st.label}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-slate-500">
+                        Cada geração sorteia combinações únicas ({activeMotionMeta.desc}).
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </form>
 
