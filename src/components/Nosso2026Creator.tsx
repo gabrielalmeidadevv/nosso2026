@@ -387,6 +387,12 @@ export function Nosso2026Creator() {
 
           <div className="flex items-center gap-2.5 sm:gap-4">
             <Link
+              href="/suporte"
+              className="text-xs font-bold text-white/70 transition hover:text-white"
+            >
+              Suporte / Reembolso
+            </Link>
+            <Link
               href="/p/exemplo"
               className="hidden text-xs font-bold text-white/75 transition hover:text-white sm:inline-block"
             >
@@ -1119,10 +1125,26 @@ export function Nosso2026Creator() {
         </div>
       </section>
 
-      <footer className="border-t border-white/10 bg-[#08060B] py-6 text-center text-xs text-white/45">
-        <div className="inline-flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
-          <span>Nosso 2026 • Pagamento oficial Stripe Brasil • Privacidade total nas suas fotos</span>
+      <footer className="border-t border-white/10 bg-[#08060B] px-4 py-8 text-center text-xs text-white/55">
+        <div className="mx-auto flex max-w-4xl flex-col items-center gap-2.5">
+          <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
+            <span>
+              Nosso 2026 • Pagamento oficial Stripe Brasil • Garantia de reembolso em 7 dias (CDC)
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px]">
+            <Link href="/suporte" className="font-bold text-white/80 underline underline-offset-4 hover:text-white">
+              Suporte &amp; Reembolso
+            </Link>
+            <span>•</span>
+            <a
+              href="mailto:gabriel-pontes09@hotmail.com?subject=Suporte%20%2F%20Reembolso%20-%20Nosso%202026"
+              className="font-semibold text-white/70 hover:text-white"
+            >
+              gabriel-pontes09@hotmail.com
+            </a>
+          </div>
         </div>
       </footer>
     </div>

@@ -1350,9 +1350,15 @@ export function SurpriseViewer({
                   </p>
                 )}
 
-                <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-white/60">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
-                  Stripe Brasil • Privacidade total nas suas fotos
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] text-white/60">
+                  <span className="inline-flex items-center gap-1">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
+                    Stripe Brasil • Garantia 7 dias
+                  </span>
+                  <span>•</span>
+                  <Link href="/suporte" className="underline underline-offset-2 hover:text-white">
+                    Suporte &amp; Reembolso
+                  </Link>
                 </div>
 
                 <div className="mt-3">
@@ -1389,8 +1395,8 @@ export function SurpriseViewer({
           </div>
         </div>
 
-        {/* Clean Viral Footer */}
-        <div className="mt-12 text-center">
+        {/* Clean Viral Footer + Support Link */}
+        <div className="mt-12 flex flex-col items-center gap-3 text-center">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-5 py-2 text-xs font-bold text-white/75 backdrop-blur-md transition hover:bg-white/10 hover:text-white"
@@ -1398,6 +1404,18 @@ export function SurpriseViewer({
             <Music className="h-3.5 w-3.5 text-[#25D366]" />
             Criar uma surpresa como esta
           </Link>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-white/50">
+            <Link href="/suporte" className="underline underline-offset-2 hover:text-white">
+              Suporte &amp; Reembolso (7 dias)
+            </Link>
+            <span>•</span>
+            <a
+              href="mailto:gabriel-pontes09@hotmail.com?subject=Suporte%20%2F%20Reembolso%20-%20Nosso%202026"
+              className="hover:text-white"
+            >
+              gabriel-pontes09@hotmail.com
+            </a>
+          </div>
         </div>
       </main>
 
@@ -1595,6 +1613,20 @@ export function SurpriseViewer({
                   )}
                 </div>
               )}
+
+              <div className="border-t border-white/10 pt-3 text-center text-[11px] text-white/55">
+                Precisa de ajuda ou reembolso (7 dias)?{" "}
+                <Link href="/suporte" className="font-bold text-emerald-300 underline">
+                  Suporte
+                </Link>{" "}
+                •{" "}
+                <a
+                  href="mailto:gabriel-pontes09@hotmail.com?subject=Suporte%20%2F%20Reembolso%20-%20Nosso%202026"
+                  className="hover:text-white"
+                >
+                  gabriel-pontes09@hotmail.com
+                </a>
+              </div>
             </div>
           </div>
         </div>

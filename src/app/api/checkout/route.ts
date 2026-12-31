@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
             product_data: {
               name: "Nosso 2026 — Página Surpresa + Vídeo 9:16 com Música",
               description:
-                "Libera o link permanente com QR Code, contador ao vivo, música e download do vídeo HD para Stories/WhatsApp.",
+                "Libera o vídeo Motion Design HD + link/QR Code. Garantia de reembolso em 7 dias (CDC) em nosso2026.timbas.app/suporte ou gabriel-pontes09@hotmail.com.",
             },
           },
           quantity: 1,
