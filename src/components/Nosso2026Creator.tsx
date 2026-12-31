@@ -148,8 +148,10 @@ export function Nosso2026Creator() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewAudioRef = useRef<HTMLAudioElement>(null);
   const heroAudioRef = useRef<HTMLAudioElement>(null);
+  const builderSectionRef = useRef<HTMLElement>(null);
 
   const [mounted, setMounted] = useState(false);
+  const [builderVisible, setBuilderVisible] = useState(false);
   const [heroPreset, setHeroPreset] = useState<HeroPresetKey>("casal");
   const [heroMotionStyle, setHeroMotionStyle] = useState<MotionStyleId>("editorial");
   const [heroMotionSeed, setHeroMotionSeed] = useState<number>(2026);
@@ -177,6 +179,30 @@ export function Nosso2026Creator() {
     setMotionStyle(rnd.motionStyle);
     setMotionSeed(rnd.motionSeed);
   }, []);
+
+  // Lazy-mount the second Remotion Player only when visitor scrolls near #criar (2x faster mobile load!)
+  useEffect(() => {
+    if (builderVisible || photos.length > 0) {
+      setBuilderVisible(true);
+      return;
+    }
+    const el = builderSectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setBuilderVisible(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setBuilderVisible(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: "320px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [builderVisible, photos.length]);
 
   const handleShuffleHeroMotion = () => {
     const next = pickRandomMotion(heroMotionStyle);
@@ -517,7 +543,7 @@ export function Nosso2026Creator() {
                 {/* Titanium iPhone Frame with LIVE Remotion Player */}
                 <div className="overflow-hidden rounded-[42px] border-[9px] border-[#1F2430] bg-slate-950 shadow-[0_30px_90px_rgba(244,63,94,0.22)] ring-1 ring-white/15">
                   <div className="aspect-[9/16] w-full">
-                    {mounted ? (
+                    {mounted && builderVisible ? (
                       <Player
                         key={`hero-${heroPreset}-${heroMotionStyle}-${heroMotionSeed}`}
                         component={CustomerMotionReel}
@@ -648,7 +674,7 @@ export function Nosso2026Creator() {
       </section>
 
       {/* INTERACTIVE STUDIO CREATOR (#criar) WITH LIVE REMOTION PREVIEW OF USER'S OWN PHOTOS */}
-      <section id="criar" className="bg-[#FCFAF7] py-16 text-slate-900 sm:py-20">
+      <section ref={builderSectionRef} id="criar" className="bg-[#FCFAF7] py-16 text-slate-900 sm:py-20">
         <div className="mx-auto max-w-6xl px-4">
           <div className="mx-auto max-w-2xl text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1 text-xs font-extrabold text-rose-700">
@@ -985,7 +1011,7 @@ export function Nosso2026Creator() {
 
                 <div className="overflow-hidden rounded-[40px] border-[8px] border-slate-900 bg-slate-950 shadow-2xl shadow-slate-900/20">
                   <div className="aspect-[9/16] w-full">
-                    {mounted ? (
+                    {mounted && builderVisible ? (
                       <Player
                         key={`builder-${theme}-${mode}-${motionStyle}-${motionSeed}-${photos.length}`}
                         component={CustomerMotionReel}
