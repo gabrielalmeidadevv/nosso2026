@@ -16,7 +16,7 @@ export function getStripeClient(): Stripe {
 }
 
 export const PRODUCT_PRICE_CENTS = Number(
-  process.env.NEXT_PUBLIC_PRICE_V2_CENTS || 1000
+  process.env.NEXT_PUBLIC_PRICE_V2_CENTS || 1490
 );
 export const PRODUCT_ORIGINAL_PRICE_LABEL = "R$ 29,90";
 
