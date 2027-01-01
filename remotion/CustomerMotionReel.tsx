@@ -606,11 +606,9 @@ const SceneOrbitalRing: React.FC<CustomerMotionProps> = ({ photos, theme, title,
     const y = Math.cos(baseAngle * 2) * 32 + (z * 75);
     const scale = interpolate(z, [-1, 1], [0.58, 1.08]);
     const opacity = interpolate(z, [-1, -0.3, 1], [0.35, 0.72, 1]);
-    return { i, src: pickPhoto(photos, i + 1, motionSeed), x, y, z, scale, opacity };
+    const zIndex = Math.round((z + 1) * 100);
+    return { i, src: pickPhoto(photos, i + 1, motionSeed), x, y, z, scale, opacity, zIndex };
   });
-
-  // Depth sort back-to-front
-  orbitItems.sort((a, b) => a.z - b.z);
 
   return (
     <AbsoluteFill style={{ backgroundColor: pal.deep, justifyContent: "center", alignItems: "center", overflow: "hidden", opacity: exitOp }}>
@@ -625,7 +623,7 @@ const SceneOrbitalRing: React.FC<CustomerMotionProps> = ({ photos, theme, title,
         </MaskedLine>
       </div>
 
-      {/* 3D Orbital Cards */}
+      {/* 3D Orbital Cards — fixed DOM order + CSS zIndex prevents image flicker on depth crossing */}
       <div style={{ position: "relative", width: 720, height: 760, marginTop: 90, transform: `scale(${interpolate(enter, [0, 1], [0.75, 1])})` }}>
         {orbitItems.map((item) => (
           <div
@@ -644,6 +642,7 @@ const SceneOrbitalRing: React.FC<CustomerMotionProps> = ({ photos, theme, title,
               boxShadow: "0 28px 65px rgba(0,0,0,0.65)",
               transform: `translate(${item.x}px, ${item.y}px) scale(${item.scale})`,
               opacity: item.opacity,
+              zIndex: item.zIndex,
             }}
           >
             <Img src={item.src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
